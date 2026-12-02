@@ -1,5 +1,5 @@
 [project]
-name = "dq-control"
+name = "dqushka"
 version = "0.1.0"
 description = "Система контроля качества данных информационной системы"
 authors = [{ name = "Ace of Cups", email = "aglotov@ithse.ru" }]

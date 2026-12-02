@@ -1,6 +1,6 @@
 # Developer quickstart
 
-This guide takes a freshly generated **DQ Control** workspace
+This guide takes a freshly generated **dqushka** workspace
 to a running FastAPI service and a passing API test. The example member names are
 `api` and `common`; choose unused names if you are working in an existing repository.
 Run commands from the workspace root unless a step says otherwise.
@@ -41,7 +41,7 @@ This guide runs Compose through the `docker compose` command.
 Open your generated project or clone your team's repository, then enter it:
 
 ```bash
-cd dq-control
+cd dqushka
 uv python install 3.14
 uv tool install rust-just
 just --version
