@@ -1,0 +1,15 @@
+{
+  "default_context": {
+    "project_name": "dqushka",
+    "project_slug": "dqushka",
+    "description": "Система контроля качества данных информационной системы",
+    "author_name": "Ace of Cups",
+    "author_email": "aglotov@ithse.ru",
+    "version": "0.1.0",
+    "python_version": "3.14",
+    "python_min_version": "3.14",
+    "license": "Proprietary",
+    "https": "no",
+    "pr_previews": "no"
+  }
+}

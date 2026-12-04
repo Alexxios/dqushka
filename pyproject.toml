@@ -7,20 +7,20 @@ readme = "README.md"
 requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi>=0.162.0",
-    "sqlalchemy>=2.1.6",
-    "pydantic>=2.14.1",
-    "pydantic-settings>=2.16.1",
-    "celery>=5.6.3",
+    "fastapi>=0.165.0",
+    "sqlalchemy>=2.1.9",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "celery>=5.7.0",
     "structlog>=26.1.0",
-    "sentry-sdk>=2.73.0",
+    "sentry-sdk>=3.0.2",
     "prometheus-client>=0.26.0",
-    "opentelemetry-api>=1.45.1",
-    "opentelemetry-sdk>=1.45.1",
-    "opentelemetry-exporter-otlp-proto-http>=1.45.1",
-    "opentelemetry-instrumentation-fastapi>=0.66b1",
-    "opentelemetry-instrumentation-sqlalchemy>=0.66b1",
-    "opentelemetry-instrumentation-celery>=0.66b1",
+    "opentelemetry-api>=1.45.3",
+    "opentelemetry-sdk>=1.45.3",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.3",
+    "opentelemetry-instrumentation-fastapi>=0.66b3",
+    "opentelemetry-instrumentation-sqlalchemy>=0.66b3",
+    "opentelemetry-instrumentation-celery>=0.66b3",
 ]
 # End of shared runtime dependencies.
 
@@ -29,40 +29,51 @@ dependencies = [
 dev = [
     "cookiecutter>=2.7.1",
     "jinja2>=3.1.6",
-    "uv>=0.13.6",
-    "ruff>=0.17.3",
-    "pytest>=9.1.1",
-    "httpx>=0.28.1",
-    "schemathesis>=4.32.7",
-    "hypothesis>=6.170.13",
+    "uv>=0.13.10",
+    "ruff>=0.17.6",
+    "pytest>=9.2.0",
+    "httpx>=0.29.0",
+    "schemathesis>=4.34.4",
+    "hypothesis>=6.170.27",
     "respx>=0.23.1",
     "testcontainers[postgres,redis]>=4.15.0",
     "pytest-cov>=7.1.0",
-    "playwright>=1.64.1",
+    "playwright>=1.65.2",
     "pytest-playwright>=0.10.0",
     "allure-pytest>=2.16.2",
-    "coverage>=7.17.0",
+    "coverage>=7.18.0",
     "pre-commit>=4.7.0",
+]
+security = [
+    "bandit==1.9.4",
+    "semgrep==1.187.0",
 ]
 docs = [
     "mkdocs>=1.6.1",
-    "mkdocs-material>=9.8.0",
+    "mkdocs-material>=9.8.2",
 ]
 # End of tooling dependencies.
 
 # The root manages shared dependencies and tooling; workspace members are installable packages.
 [tool.uv]
 package = false
+# Semgrep pins an older OpenTelemetry; resolve it in the security group only.
+conflicts = [[{ package = "dqushka" }, { group = "security" }]]
 
 [tool.uv.workspace]
 members = ["services/*", "libs/*"]
 exclude = ["services/.*", "libs/.*"]
 
+[tool.team_contributions]
+# Exact files or directory prefixes ending in /. Keep engineering work countable.
+ignored_paths = ["TEAM.md", "TEAMS.md", "templates/team/"]
+
 [tool.ruff]
 src = ["services/*/src", "libs/*/src"]
 line-length = 100
 target-version = "py314"
-extend-exclude = ["templates", "site", "reports", ".venvs", "build", "dist"]
+# Semgrep fixtures deliberately contain invalid names and unsafe syntax patterns.
+extend-exclude = ["templates", "site", "./reports", ".venvs", "build", "dist", "security/semgrep/rules.py"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "C4"]
