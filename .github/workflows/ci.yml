@@ -21,7 +21,7 @@ jobs:
 
   deploy:
     needs: checks
-    if: ${{ !cancelled() && vars.PAGES_ENABLED == 'true' && needs.checks.outputs.pages-ready == 'true' }}
+    if: ${{ !cancelled() && needs.checks.outputs.pages-ready == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
