@@ -4,9 +4,19 @@
 
 `checks.yml` is shared by default-branch and pull-request workflows. It discovers
 `services/*/pyproject.toml` and `libs/*/pyproject.toml` for a dynamic job matrix,
-including an independent `integration` job even when there are no members.
+including an independent `monorepo` job even when there are no members.
 `fail-fast: false` lets healthy members finish when another fails collection.
 A separate tooling job checks the generated README and builds documentation.
+
+The root scope is named `monorepo` because it includes tooling and infrastructure
+checks as well as cross-member integration tests. Use `just check monorepo`;
+the former scope name `integration` is no longer accepted. New environments and
+outputs use `.venvs/monorepo/` and `reports/monorepo/`. Old ignored directories
+are not reused or silently presented as new check results. Allure history uses
+`.allure-history/monorepo.jsonl`; it starts independently of the old scope's history.
+
+Historical audit/AI records retain the commands that were actually run.
+The `tests/integration/` directory still describes a kind of test, not a scope.
 
 Pants owns the dependency graph and CI target selection. Each member scaffold
 includes a `BUILD` file covering its Python sources, tests, and other files.
@@ -17,7 +27,7 @@ dependency such as `libs/common:member` to the consumer's `python_sources` targe
 in its `BUILD` file. Manifest declarations alone do not create Pants graph edges.
 
 PR discovery runs `pants --changed-since=<merge-base> --changed-dependents=transitive list`
-and converts its target addresses into unique member paths with `jq`. Integration
+and converts its target addresses into unique member paths with `jq`. Monorepo
 always runs. Member metadata/assets are dependencies of that member's Python
 targets; shared configuration, lockfiles, and tooling are dependencies of all
 members. Deletions and renames run the full matrix because a removed import may
@@ -43,7 +53,7 @@ The same Just commands run locally and in CI:
 ```bash
 just check services/api
 just test libs/common
-just lint integration
+just lint monorepo
 just typecheck services/api
 just check
 just reports
@@ -55,14 +65,14 @@ and measures only its own `src/`. The shared uv lockfile still resolves the whol
 workspace. Separate environments expose imports of unrelated workspace packages;
 they do not prevent access to transitive or tooling dependencies.
 
-Integration tests use a separate environment with all members installed. Their
-coverage does not contribute to member badges. Empty integration suites are
-allowed; empty member suites fail. Root scripts and integration tests are linted
-under the integration scope, along with the shared root `conftest.py`. Members
+Monorepo tests use a separate environment with all members installed. Their
+coverage does not contribute to member badges. Empty monorepo suites are
+allowed; empty member suites fail. Root scripts and all root tests are linted
+under the monorepo scope, along with the shared root `conftest.py`. Members
 run their own lint and formatting checks.
 
 ty runs in the same scope environments as pytest: `src/` and `tests/` for a member,
-or `conftest.py`, `scripts/`, and `tests/` for integration. `just typecheck [scope]`
+or `conftest.py`, `scripts/`, and `tests/` for monorepo. `just typecheck [scope]`
 is included in `just check` and each CI matrix job. Type errors fail the check;
 diagnostics appear in the command output and CI logs.
 
@@ -75,7 +85,7 @@ the checks keep their failure status. PRs retain artifacts and receive a result 
 
 ## Browser failure videos
 
-Integration, service, and library pytest configurations enable
+Monorepo, service, and library pytest configurations enable
 `--video=retain-on-failure`. Tests using pytest-playwright's managed browser
 fixtures record videos; passing-test recordings are discarded. Install the
 browser before running UI tests, for example
@@ -166,7 +176,7 @@ endpoints in existing member READMEs, `templates/service/*/README.md`,
     │   ├── lint.exit, format.exit, test.exit
     │   └── summary.json
     ├── libs/<name>/                   Same layout for each library
-    └── integration/                   Separate cross-member results
+    └── monorepo/                      Shared tooling, infrastructure and cross-member results
 ```
 
 Pages deployment uses an Actions artifact; no `gh-pages` Git branch is needed.

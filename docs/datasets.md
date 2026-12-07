@@ -106,7 +106,7 @@ JSON использует `null`, точные числа и boolean. Timestamp 
 Полное описание и ручной эталон находятся в `tests/datasets/tiny/`.
 
 ```bash
-just check integration
+just check monorepo
 just check
 ```
 

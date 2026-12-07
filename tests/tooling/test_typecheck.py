@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from scripts.reports.summary import summarize
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -115,7 +116,35 @@ def test_typecheck_requires_declared_workspace_dependencies(workspace):
     assert "import-not-found" in result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("scope", ["libs/missing", "../outside"])
+def test_monorepo_checks_and_reports_use_root_scope(workspace):
+    create_member(workspace, "lib", "common")
+    result = run_just(workspace, "check", "monorepo")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (workspace / ".venvs/monorepo").is_dir()
+    assert not (workspace / ".venvs/integration").exists()
+    reports = workspace / "reports"
+    assert (reports / "monorepo/test.exit").read_text() == "0\n"
+    assert (reports / "monorepo/junit.xml").is_file()
+    assert (reports / "monorepo/allure-results").is_dir()
+    # Old local output must not leak into the new scope's generated summary.
+    legacy = reports / "integration"
+    legacy.mkdir()
+    (legacy / "summary.json").write_text(
+        json.dumps(
+            {
+                "badges": {"tests": {"message": "old tests"}, "lint": {"message": "passing"}},
+            }
+        )
+    )
+    result = run_just(workspace, "reports")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "monorepo | 1 passed | passing" in summarize(reports)
+    assert "integration |" not in summarize(reports)
+    assert 'href="monorepo/"' in (reports / "index.html").read_text()
+    assert "Results come only from this member" not in (reports / "monorepo/index.html").read_text()
+
+
+@pytest.mark.parametrize("scope", ["libs/missing", "../outside", "integration"])
 def test_typecheck_rejects_unknown_scope(workspace, scope):
     result = run_just(workspace, "typecheck", scope)
     assert result.returncode != 0
