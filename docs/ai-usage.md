@@ -2,14 +2,17 @@
 
 Заполняйте журнал вместе с PR и включайте его в материалы сдачи. Не записывайте
 предполагаемое использование: укажите фактические инструмент/модель (если известна),
-задачу, принятый результат и способ проверки. Автоматические проверки и проверку
-человеком описывайте отдельно. Если ИИ не использовался, явно зафиксируйте это
-при сдаче. Каждый участник должен уметь объяснить представленный код.
+задачу, принятый результат и фактические результаты проверок. Для проведённой
+человеком проверки добавляйте результат или ссылку, отделяя её от автоматических
+проверок. Статус ожидания ревью и слияния отслеживается в GitHub и в журнале не
+дублируется. Если ИИ не использовался, явно зафиксируйте это при сдаче.
+Каждый участник должен уметь объяснить представленный код.
 
 | Участник | Issue / PR | Инструмент ИИ | Для чего использован и какие файлы затронуты | Проверка результата |
 | --- | --- | --- | --- | --- |
 | @Alexxios | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | OpenAI Codex | Перегенерация web-workspace, адаптация документации, аудит требований и настройка GitHub; файлы шаблона, CI, TEAM, uv.lock | Автоматические проверки: `just check`, pre-commit и GitHub CI. Результаты ручной проверки фиксируются в [PR #10](https://github.com/Alexxios/dqushka/pull/10) |
-| @Alexxios | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | OpenAI Codex | Перенос ty из web-шаблона: dev-зависимость и lockfile, `just typecheck`, CI, шаблоны пакетов, README/docs и регрессионные тесты `tests/tooling/test_typecheck.py` | Автоматически: `just check integration` и `just check` — Ruff, ty, генерация, TEAM, MkDocs и 7 тестов проходят, без пропусков; `uv lock --check` и pre-commit проходят. При пустых services/libs coverage сообщает `No data to report`; проверка человеком ещё не выполнена |
+| @Alexxios | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | OpenAI Codex | Перенос ty из web-шаблона: dev-зависимость и lockfile, `just typecheck`, CI, шаблоны пакетов, README/docs и регрессионные тесты `tests/tooling/test_typecheck.py` | Автоматически: `just check integration` и `just check` — Ruff, ty, генерация, TEAM, MkDocs и 7 тестов проходят, без пропусков; `uv lock --check` и pre-commit проходят. При пустых services/libs coverage сообщает `No data to report` |
+| @Alexxios | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | OpenAI Codex | Уточнение правил отчётности в `AGENTS.md`, шаблоне PR, `docs/repository-workflow.md` и этом журнале: фактические проверки и помощь ИИ без шаблонных оговорок | `just check integration`: Ruff, ty и 7 тестов проходят без пропусков |
 
 Для заимствованного кода фиксируйте источник и лицензию, сохраняйте обязательные
 уведомления; не приписывайте чужой код себе.

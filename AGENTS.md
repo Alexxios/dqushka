@@ -33,8 +33,13 @@ repository, not the Cookiecutter collection that produced it.
   from GitHub and renders TEAM.md. Never manufacture evidence.
 - PR descriptions must give the Issue, behavior, checks and results, acceptance
   criteria, migration/docs changes, sources/licenses for reused code, and which
-  AI tool assisted with which work and how a human verified it. Update
-  `docs/ai-usage.md` for the final submission; do not claim independent human work.
+  AI tool assisted with which work. Include human verification only when it has
+  happened, with its result or a link. Update `docs/ai-usage.md` for the final
+  submission; do not claim independent human work.
+- Keep PR descriptions, comments, and handoffs specific to the change: report
+  facts, check results, and actionable limitations. Review and merge status belong
+  in GitHub. Do not append boilerplate about pending human review, disclaimers of
+  human authorship, or whether the PR will be merged automatically.
 - Merging requires successful checks and at least one approval from another team
   member. Prefer Merge commit or Rebase and merge; Squash is limited to small
   single-author PRs. Keep attribution and remove the branch after merging.
