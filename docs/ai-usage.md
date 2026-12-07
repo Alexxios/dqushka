@@ -9,6 +9,7 @@
 | Участник | Issue / PR | Инструмент ИИ | Для чего использован и какие файлы затронуты | Проверка результата |
 | --- | --- | --- | --- | --- |
 | @Alexxios | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | OpenAI Codex | Перегенерация web-workspace, адаптация документации, аудит требований и настройка GitHub; файлы шаблона, CI, TEAM, uv.lock | Автоматические проверки: `just check`, pre-commit и GitHub CI. Результаты ручной проверки фиксируются в [PR #10](https://github.com/Alexxios/dqushka/pull/10) |
+| @Alexxios | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | OpenAI Codex | Перенос ty из web-шаблона: dev-зависимость и lockfile, `just typecheck`, CI, шаблоны пакетов, README/docs и регрессионные тесты `tests/tooling/test_typecheck.py` | Автоматически: `just check integration` и `just check` — Ruff, ty, генерация, TEAM, MkDocs и 7 тестов проходят, без пропусков; `uv lock --check` и pre-commit проходят. При пустых services/libs coverage сообщает `No data to report`; проверка человеком ещё не выполнена |
 
 Для заимствованного кода фиксируйте источник и лицензию, сохраняйте обязательные
 уведомления; не приписывайте чужой код себе.
@@ -16,3 +17,4 @@
 | Issue / PR | Файлы проекта | Источник | Лицензия / условия и выполненные требования |
 | --- | --- | --- | --- |
 | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | Каркас workspace, scripts/, templates/, infra/, CI и документация | [Alexxios/template, src/web, 22674fa](https://github.com/Alexxios/template/tree/22674fa2af3bc86b2954c2348f532992823b79bb/src/web) | Proprietary; источник и целевой проект принадлежат Alexxios. Генерация выполнена по запросу владельца. Сохранены исходная лицензия проекта и copyright Ace of Cups |
+| [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | `justfile`, конфигурация ty и CI, шаблоны пакетов, документация; тесты адаптированы из `tests/web/test_commands.py` и `tests/web/test_isolation.py` | [Alexxios/template, 5c22407](https://github.com/Alexxios/template/tree/5c224073c0d7b8ae91fa51cd8323053edfc75b7a) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены |
