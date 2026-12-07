@@ -1,5 +1,15 @@
 # Infrastructure
 
+## Test dataset source
+
+`docker-compose.datasets.yml` is an independent local source, with its own
+`dqushka-datasets` Compose project, volume and localhost port (default `55432`).
+Run `just datasets-build tiny`, `just datasets-up`, `just datasets-seed tiny`,
+and `just datasets-verify tiny` from the workspace root. `just datasets-down`
+stops only that source and preserves its volume. The ordinary stack below is separate.
+See the [dataset guide](../docs/datasets.md) for credentials, schema replacement,
+typed file/database comparison and the independent Testcontainers checks.
+
 ## Local stack
 
 Start PostgreSQL, Redis, Prometheus, and Grafana from the workspace root.

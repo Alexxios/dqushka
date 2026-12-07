@@ -14,6 +14,18 @@
 Для заимствованного кода фиксируйте источник и лицензию, сохраняйте обязательные
 уведомления; не приписывайте чужой код себе.
 
+Работа [Issue #15](https://github.com/Alexxios/dqushka/issues/15), исполнитель
+@Alexxios: OpenAI Codex подготовил `scripts/datasets/`, синтетические материалы
+`tests/datasets/`, тесты, Compose, Just-команды, `.env.example`, README/docs и
+паспорта дальнейшей подготовки OULAD/Olist. Внешний код и реальные данные не
+заимствовались. Источники сведений о наборах указаны в их паспортах.
+Автоматически: `just check integration` — 20 тестов на промежуточном этапе;
+финальный `just check` — 21 тест без пропусков, Ruff, ty, генерация README/TEAM
+и строгая сборка MkDocs проходят. Проверен полный цикл команд build/up/seed/verify,
+повторный seed/verify и down с реальным Compose-источником. Coverage сообщает
+`No data to report`, поскольку его текущая область `services/`/`libs/` пуста.
+Проверка человеком ещё не выполнена, одобрение другого участника не получено.
+
 | Issue / PR | Файлы проекта | Источник | Лицензия / условия и выполненные требования |
 | --- | --- | --- | --- |
 | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | Каркас workspace, scripts/, templates/, infra/, CI и документация | [Alexxios/template, src/web, 22674fa](https://github.com/Alexxios/template/tree/22674fa2af3bc86b2954c2348f532992823b79bb/src/web) | Proprietary; источник и целевой проект принадлежат Alexxios. Генерация выполнена по запросу владельца. Сохранены исходная лицензия проекта и copyright Ace of Cups |

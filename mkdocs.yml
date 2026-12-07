@@ -10,6 +10,7 @@ nav:
   - Home: index.md
   - Developer quickstart: quickstart.md
   - Development tools: tools.md
+  - Test datasets: datasets.md
   - CI reports: ci-reports.md
   - Security checks: security.md
   - Repository setup: repository-setup.md

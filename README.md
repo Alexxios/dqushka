@@ -53,6 +53,15 @@ API documentation: [API guide](docs/api.md), local <http://127.0.0.1:8000/docs>
 and <http://127.0.0.1:8000/openapi.json>. Run `just test` for all test scopes,
 `just test services/api` for that service, or `just check` for all checks.
 
+## Local test datasets
+
+The [dataset guide](docs/datasets.md) describes the isolated PostgreSQL source and
+the same synthetic records exported as CSV/JSON under `tests/datasets/.cache/`.
+From the repository root, run `just datasets-build tiny`, `just datasets-up`,
+`just datasets-seed tiny`, and `just datasets-verify tiny`. Stop it with
+`just datasets-down`. This does not start application services. OULAD/Olist
+preparation is planned separately; the current runnable dataset is `tiny`.
+
 ## Database migrations
 
 There is no application schema or migration command in the empty workspace.

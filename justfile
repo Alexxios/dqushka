@@ -22,6 +22,26 @@ bootstrap:
         [os.environ["UV_EXECUTABLE"], "sync", "--group", "dev", "--group", "docs"], check=True
     )
 
+# Build deterministic CSV/JSON exports of the local test dataset.
+datasets-build $name="tiny":
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets build "$name"
+
+# Start only the dedicated PostgreSQL source (uses .env, or .env.example if absent).
+datasets-up:
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets up
+
+# Replace only this dataset's schemas in the dedicated source.
+datasets-seed $name="tiny":
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets seed "$name"
+
+# Verify checksums and typed CSV/JSON/PostgreSQL equivalence, including duplicates.
+datasets-verify $name="tiny":
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets verify "$name"
+
+# Stop the dedicated source while preserving its volume.
+datasets-down:
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets down
+
 # Create a service, with an optional description.
 new-service $name $description="":
     {{ python }} -m scripts.scaffold.new_member service "$name" --description "$description"

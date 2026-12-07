@@ -100,6 +100,12 @@ and application metrics configuration.
 
 ## 4. Create a service and shared library
 
+For a reproducible external source before implementing a service, follow the
+[test dataset guide](datasets.md): `just datasets-build tiny`, `just datasets-up`,
+`just datasets-seed tiny`, then `just datasets-verify tiny`. This independent stack
+exports CSV/JSON and serves the same rows through a read-only PostgreSQL account.
+Stop it with `just datasets-down`.
+
 ```bash
 just new-service api "HTTP API"
 just new-lib common "Shared application code"

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMBINATIONS = [
     ["docker-compose.yml"],
     ["docker-compose.yml", "docker-compose.dev.yml"],
+    ["docker-compose.datasets.yml"],
 ]
 if (ROOT / "infra/docker-compose.https.yml").exists():
     COMBINATIONS.append(

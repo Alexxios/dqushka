@@ -1,0 +1,9 @@
+{
+  "description": "One-based baseline row numbers; apply changes, then append duplicates. No randomness is used.",
+  "changes": [
+    {"table": "orders", "row": 2, "column": "customer_id", "value": "missing"},
+    {"table": "orders", "row": 2, "column": "amount", "value": -1.00},
+    {"table": "orders", "row": 3, "column": "order_id", "value": null}
+  ],
+  "duplicates": [{"table": "orders", "row": 1}]
+}

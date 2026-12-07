@@ -33,6 +33,7 @@ allure-results/
 allure-report/
 /reports/
 prof/
+/tests/datasets/.cache/
 
 # Tox
 .tox/
