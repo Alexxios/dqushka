@@ -14,4 +14,4 @@
 
 | ФИ участника команды | Аккаунт | Подсистема и модули | Основные обязанности в рамках своей подсистемы | Дополнительный вклад в другие подсистемы | Автоматически зарегистрированный вклад | Вручную зарегистрированный вклад |
 | --- | --- | --- | --- | --- | --- | --- |
-| — | @Alexxios | — | — | [PR #10](https://github.com/Alexxios/dqushka/pull/10) | [PR #10](https://github.com/Alexxios/dqushka/pull/10) | — |
+| — | @Alexxios | — | — | [PR #10](https://github.com/Alexxios/dqushka/pull/10)<br>[PR #14](https://github.com/Alexxios/dqushka/pull/14)<br>[PR #16](https://github.com/Alexxios/dqushka/pull/16)<br>[PR #17](https://github.com/Alexxios/dqushka/pull/17) | [PR #10](https://github.com/Alexxios/dqushka/pull/10)<br>[PR #14](https://github.com/Alexxios/dqushka/pull/14)<br>[PR #16](https://github.com/Alexxios/dqushka/pull/16)<br>[PR #17](https://github.com/Alexxios/dqushka/pull/17) | — |
