@@ -214,9 +214,11 @@ jobs:
         run: |
           mkdir -p site/reports
           cp -R reports/. site/reports/
-      - name: Upload Pages artifact
+      - name: Retain the default site for publication
         id: pages
         if: ${{ inputs.publish }}
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
+          name: site-bundle
           path: site/
+          retention-days: 14

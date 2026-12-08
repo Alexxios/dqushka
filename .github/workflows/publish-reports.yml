@@ -1,0 +1,127 @@
+name: Publish reports
+
+on:
+  workflow_call:
+    inputs:
+      pr-number:
+        type: number
+        default: 0
+      head-sha:
+        type: string
+        default: ""
+    outputs:
+      preview-url:
+        value: ${{ jobs.publish.outputs.preview-url }}
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    if: ${{ inputs.pr-number != 0 || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: default-branch-pages
+      queue: max
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      preview-url: ${{ steps.url.outputs.href }}
+    steps:
+      - name: Recheck PR under the publication lock
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr-number }}
+          HEAD_SHA: ${{ inputs.head-sha }}
+        run: |
+          if [ "$PR_NUMBER" != 0 ]; then
+            gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > pr.json
+            if ! jq -e --arg sha "$HEAD_SHA" --arg repo "$GH_REPO" \
+              '.state == "open" and .head.sha == $sha and .head.repo.full_name == $repo' pr.json; then
+              exit 0
+            fi
+          fi
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      # Only trusted default-branch files are checked out. Downloaded reports and
+      # the gh-pages tree are static content and are never executed.
+      - uses: actions/checkout@v7
+        if: ${{ steps.state.outputs.ready == 'true' }}
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: ${{ steps.state.outputs.ready == 'true' }}
+        with:
+          name: ${{ inputs.pr-number != 0 && 'check-reports' || 'site-bundle' }}
+          path: incoming/
+      - name: Check for an existing Pages branch
+        id: branch
+        if: ${{ steps.state.outputs.ready == 'true' && inputs.pr-number != 0 }}
+        run: |
+          ref=$(git ls-remote --heads origin refs/heads/gh-pages)
+          if [ -n "$ref" ]; then echo 'exists=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Preserve the main site before the first PR preview
+        if: ${{ steps.state.outputs.ready == 'true' && inputs.pr-number != 0 && steps.branch.outputs.exists != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          run_id=$(gh run list --workflow ci.yml --branch "$DEFAULT_BRANCH" \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          [[ "$run_id" =~ ^[1-9][0-9]*$ ]]
+          gh run download "$run_id" --name documentation --dir bootstrap
+          gh run download "$run_id" --name check-reports --dir bootstrap/reports
+      - name: Initialize Pages branch
+        if: ${{ steps.state.outputs.ready == 'true' && inputs.pr-number != 0 && steps.branch.outputs.exists != 'true' }}
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: bootstrap
+          force: false
+          git-config-name: github-actions[bot]
+          git-config-email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit-message: 'chore: initialize published reports'
+      - name: Update main site or PR preview
+        if: ${{ steps.state.outputs.ready == 'true' }}
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: incoming
+          target-folder: ${{ inputs.pr-number != 0 && format('pr-preview/pr-{0}', inputs.pr-number) || '' }}
+          clean-exclude: ${{ inputs.pr-number == 0 && 'pr-preview/' || '' }}
+          force: false
+          git-config-name: github-actions[bot]
+          git-config-email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit-message: 'chore: publish reports'
+      - uses: actions/checkout@v7
+        if: ${{ steps.state.outputs.ready == 'true' }}
+        with:
+          ref: gh-pages
+          path: published
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ steps.state.outputs.ready == 'true' }}
+        with:
+          path: published/
+      - uses: actions/deploy-pages@v5
+        id: deploy
+        if: ${{ steps.state.outputs.ready == 'true' }}
+      - name: Return successfully deployed preview URL
+        id: url
+        if: ${{ steps.deploy.outcome == 'success' && inputs.pr-number != 0 }}
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+          PR_NUMBER: ${{ inputs.pr-number }}
+        run: |
+          [[ "$PAGE_URL" == https://* ]]
+          echo "href=${PAGE_URL%/}/pr-preview/pr-$PR_NUMBER/" >> "$GITHUB_OUTPUT"

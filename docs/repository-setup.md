@@ -27,6 +27,10 @@ GitVerse, но CI, Pages и учёт PR этого шаблона рассчит
 - [ ] В Settings → Actions → General разрешить **Allow GitHub Actions to create
   and approve pull requests** для PR автоматизации. Сами workflow не одобряют
   и не сливают свои PR. В Settings → Pages выбрать **GitHub Actions**.
+- [ ] Для ссылок на PR-отчёты в environment `github-pages` разрешить deployment
+  patterns `main` и `refs/pull/*/merge`. Публикация допускается workflow только
+  для PR из этого репозитория, кроме Dependabot. Подробнее —
+  [публикация PR-отчётов](ci-reports.md#hosted-pr-reports-and-remote-href).
 
 ## Защита main
 

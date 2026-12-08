@@ -31,7 +31,7 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           deployed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
-            --jq '.jobs[] | select(.name == "deploy" and .conclusion == "success") | .id')
+            --jq '.jobs[] | select((.name == "deploy" or .name == "deploy / publish") and .conclusion == "success") | .id')
           if [ -n "$deployed" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
       - name: Keep the pending proposal unchanged during review
         id: pending

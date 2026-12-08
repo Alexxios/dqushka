@@ -18,8 +18,25 @@ jobs:
     with:
       changed-since: ${{ github.event.pull_request.base.sha }}
 
-  summary:
+  publish:
     needs: checks
+    if: >-
+      ${{ !cancelled() && needs.checks.outputs.reports-ready == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' }}
+    uses: ./.github/workflows/publish-reports.yml
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+      pages: write
+      id-token: write
+    with:
+      pr-number: ${{ github.event.pull_request.number }}
+      head-sha: ${{ github.event.pull_request.head.sha }}
+
+  summary:
+    needs: [checks, publish]
     if: >-
       ${{ !cancelled() && needs.checks.outputs.reports-ready == 'true' &&
           github.event.pull_request.head.repo.full_name == github.repository &&
@@ -44,20 +61,40 @@ jobs:
             mkdir -p "allure-reports/$(dirname "$relative")"
             mv "$report" "allure-reports/$relative"
           done < <(find incoming -type d -name allure -prune -print0)
+          # An embedded URL must not survive a failed deployment of this run.
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          for path in Path('allure-reports').rglob('summary.json'):
+              summary = json.loads(path.read_text())
+              summary.pop('remoteHref', None)
+              path.write_text(json.dumps(summary))
+          PYCODE
       - name: Post Allure summary
         # 0.9 preserves one row per report, including empty scopes.
         uses: allure-framework/allure-action@v0.9.0
         with:
           report-directory: allure-reports/
+          remote-href: ${{ needs.publish.result == 'success' && needs.publish.outputs.preview-url || '' }}
           github-token: ${{ github.token }}
 
   required:
     name: Repository checks
-    needs: checks
+    needs: [checks, publish, summary]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require all workspace checks to succeed
         env:
           RESULT: ${{ needs.checks.result }}
-        run: test "$RESULT" = success
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          SUMMARY_RESULT: ${{ needs.summary.result }}
+          PREVIEW_URL: ${{ needs.publish.outputs.preview-url }}
+          EXPECT_PREVIEW: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+        run: |
+          test "$RESULT" = success
+          if [ "$EXPECT_PREVIEW" = true ]; then
+            test "$PUBLISH_RESULT" = success
+            test "$SUMMARY_RESULT" = success
+            test -n "$PREVIEW_URL"
+          fi

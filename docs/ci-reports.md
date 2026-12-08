@@ -179,7 +179,8 @@ endpoints in existing member READMEs, `templates/service/*/README.md`,
     └── monorepo/                      Shared tooling, infrastructure and cross-member results
 ```
 
-Pages deployment uses an Actions artifact; no `gh-pages` Git branch is needed.
+The `gh-pages` branch stores the default site and PR previews. Deployment uploads
+an Actions Pages artifact from that branch; Pages keeps **GitHub Actions** as its source.
 Coverage pages exist only when data is available. Every badge opens its own
 member's report, which links to its coverage and Allure pages.
 
@@ -215,7 +216,7 @@ Collection works with `integration`, `monorepo`, `services/*` and `libs/*` witho
 a hardcoded scope allowlist, so a root-scope rename does not hide the report.
 
 The job runs once Allure generation and artifact upload succeed, including after
-failed tests. If report generation or upload fails, no new Allure comment is
+failed tests, and waits for the preview publication job. If report generation or upload fails, no new Allure comment is
 posted; inspect the failed job and any retained artifacts. Runs for each PR share
 a concurrency queue (`queue: max`, without cancelling an active run), so their
 reporting jobs do not write comments concurrently. Allure updates its existing
@@ -229,9 +230,55 @@ execute downloaded reports. The previous `workflow_run` comment publisher is
 removed. Until that deletion reaches the default branch, GitHub can still run
 the old publisher alongside the new action on this PR.
 
-Hosted PR previews are not configured in this repository. No `remote-href` is
-supplied, so the action shows statistics without hosted report/filter links.
-Download `check-reports` from the workflow run, extract it, and open
-`<scope>/allure/index.html` or `<scope>/coverage/index.html`. Artifacts are retained
-for 14 days. The default-branch Pages reports remain separate from PR results.
-Hosted previews can be added as a separate task if needed.
+## Hosted PR reports and `remote-href`
+
+The publication flow follows
+[python-course-project](https://github.com/Alexxios/python-course-project/tree/1f8e4d7fdc706baaa0989b800844ddaaa4ccfc91/.github/workflows).
+`publish-reports.yml` stores the current PR artifact under
+`gh-pages:pr-preview/pr-<number>/`, uploads the complete site, and waits for
+`actions/deploy-pages` to succeed. Its output uses the actual deployed Pages URL,
+including a custom domain/project prefix. Only then does the summary job supply
+`remote-href` to Allure action. **Report → View** opens the scope's Allure report;
+New/Flaky/Retry links use the same hosted report with Allure filters.
+
+Allure directory paths are preserved, so a preview root such as
+`https://alexxios.github.io/dqushka/pr-preview/pr-19/` resolves the monorepo report
+at `monorepo/allure/`. An embedded `remoteHref` is cleared before rendering to
+avoid retaining an old link when publication fails. Failed publication still
+allows the statistics summary, but fails **Repository checks** for an eligible
+same-repository PR. Fork and Dependabot runs skip both publication and comments.
+
+The publisher checks the PR's open state, repository and current head while holding
+the shared `default-branch-pages` lock. It checks out only default-branch code;
+reports and the `gh-pages` tree are never executed. It uses
+`JamesIves/github-pages-deploy-action@v4` with `force: false` and the GitHub Actions
+bot identity. Before the first preview, it seeds the root site from the latest
+successful default-branch run's documentation and reports. Missing bootstrap
+artifacts fail publication instead of replacing the root site with a placeholder.
+
+Default-branch deployments update the root and preserve `pr-preview/`. Publishers
+and cleanup hold the same concurrency lock through the Pages deployment, while
+default-branch checks use a separate group to avoid nested lock deadlocks.
+The badge setup workflow recognizes the reusable publisher's successful job.
+
+`cleanup-previews.yml` runs on PR close, daily and on manual dispatch. It uses
+trusted default-branch code, removes only closed numeric PR directories, rechecks
+reopened PRs and preserves the main site, open previews and unrelated paths.
+It redeploys after a removal. The live preview tree is cleaned; Git history is
+preserved. Raw workflow artifacts retain their 14-day lifetime independently.
+
+### Pages environment setup
+
+Keep Pages source **GitHub Actions**. The `github-pages` environment must allow
+`main` and the deployment branch pattern `refs/pull/*/merge`; this is the ref used
+by the same-repository PR workflow. See
+[GitHub deployment branch rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).
+The workflow excludes fork and Dependabot PRs. Hosted reports are active HTML
+from repository collaborators on the Pages origin; only trusted collaborators
+should have repository write access. No custom secret is needed.
+
+Publisher permissions are `contents: write` for `gh-pages`, `actions: read`,
+`pull-requests: read`, `pages: write` and `id-token: write`. Test jobs retain read-only
+permissions. Existing main-branch review and status-check protections are unchanged.
+The new publisher runs during this PR without executing its application/scripts;
+cleanup becomes active once its default-branch workflow and script are merged.

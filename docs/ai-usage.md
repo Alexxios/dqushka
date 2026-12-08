@@ -45,3 +45,20 @@
 | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | Каркас workspace, scripts/, templates/, infra/, CI и документация | [Alexxios/template, src/web, 22674fa](https://github.com/Alexxios/template/tree/22674fa2af3bc86b2954c2348f532992823b79bb/src/web) | Proprietary; источник и целевой проект принадлежат Alexxios. Генерация выполнена по запросу владельца. Сохранены исходная лицензия проекта и copyright Ace of Cups |
 | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | `justfile`, конфигурация ty и CI, шаблоны пакетов, документация; тесты адаптированы из `tests/web/test_commands.py` и `tests/web/test_isolation.py` | [Alexxios/template, 5c22407](https://github.com/Alexxios/template/tree/5c224073c0d7b8ae91fa51cd8323053edfc75b7a) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены |
 | [Issue #18](https://github.com/Alexxios/dqushka/issues/18) | `.github/workflows/{pull-request,checks}.yml`, `tests/tooling/test_allure_summary.py`, `docs/ci-reports.md` | [Alexxios/template, 9b11d26](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены. Allure action (ISC) подключён как внешний GitHub Action, без копирования его реализации |
+
+Дополнение к Issue #18 / [PR #19](https://github.com/Alexxios/dqushka/pull/19):
+по запросу владельца Codex добавил публикацию PR-preview, передачу реального
+Pages URL в `remote-href` после успешного деплоя, сохранение основного сайта и
+очистку закрытых preview. Изменены CI workflows, `scripts/reports/cleanup.py`,
+регрессионные тесты и руководство по публикации/настройке. Автоматически:
+`just check monorepo` и полный `just check` — 33 теста без пропусков, Ruff, ty,
+генерация, TEAM и строгая сборка MkDocs проходят; pre-commit проходит. Проверка
+реальной публикации и ссылки фиксируется в PR.
+
+Источник дополнения: workflows из
+[python-course-project, 1f8e4d7](https://github.com/Alexxios/python-course-project/tree/1f8e4d7fdc706baaa0989b800844ddaaa4ccfc91/.github/workflows),
+MIT, © 2026 Ace of Cups. Полное уведомление сохранено в
+`LICENSES/python-course-project-MIT.txt`; исходная лицензия проекта не менялась.
+Шаблон [Alexxios/template, 9b11d26](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707/src/web)
+уже поддерживает `pr_previews=yes` и `remote-href`; отдельная Issue о недостающей
+возможности в шаблоне не создавалась.
