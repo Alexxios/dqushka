@@ -31,6 +31,8 @@ repository, not the Cookiecutter collection that produced it.
 - Preserve names, accounts, ownership, responsibilities and manual evidence in
   the team template. `just team-sync OWNER/REPO` fetches current contributions
   from GitHub and renders TEAM.md. Never manufacture evidence.
+- PR titles must be entirely in English, including the description after any
+  Conventional Commits prefix.
 - PR descriptions must give the Issue, behavior, checks and results, acceptance
   criteria, migration/docs changes, sources/licenses for reused code, and which
   AI tool assisted with which work. Include human verification only when it has
