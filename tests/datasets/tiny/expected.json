@@ -1,0 +1,12 @@
+{
+  "baseline": {"row_counts": {"customers": 3, "orders": 3}, "violations": []},
+  "defects": {
+    "row_counts": {"customers": 3, "orders": 4},
+    "violations": [
+      {"rule": "orders.order_id.unique", "table": "orders", "rows": [1, 4], "value": "o1"},
+      {"rule": "orders.order_id.required", "table": "orders", "rows": [3], "value": null},
+      {"rule": "orders.customer_id.reference", "table": "orders", "rows": [2], "value": "missing"},
+      {"rule": "orders.amount.nonnegative", "table": "orders", "rows": [2], "value": -1.00}
+    ]
+  }
+}

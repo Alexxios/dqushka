@@ -1,0 +1,22 @@
+# Independent disposable source; used with --project-name dqushka-datasets.
+services:
+  source-postgres:
+    image: postgres:19.0
+    environment:
+      POSTGRES_DB: datasets
+      POSTGRES_USER: dataset_admin
+      POSTGRES_PASSWORD: ${SOURCE_POSTGRES_PASSWORD:-datasets-local}
+      SOURCE_POSTGRES_READER_PASSWORD: ${SOURCE_POSTGRES_READER_PASSWORD:-reader-local}
+    ports:
+      - "127.0.0.1:${SOURCE_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - source-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  source-postgres-data:

@@ -2,7 +2,7 @@
 
 Run `just bootstrap` to install the shared `dev` and `docs` dependency groups
 from the workspace's `pyproject.toml`. The testing tools are available in each
-member's isolated test environment and in the integration environment.
+member's isolated test environment and in the monorepo environment.
 
 ## Testing
 
@@ -16,11 +16,11 @@ member's isolated test environment and in the integration environment.
 | Browser end-to-end | [Playwright](https://playwright.dev/python/) + [pytest-playwright](https://playwright.dev/python/docs/test-runners) (`playwright`, `pytest-playwright`) | Test browser workflows with isolated browser fixtures. Playwright offers sync and async APIs; the included pytest plugin provides sync fixtures and failure video capture. |
 
 Place member tests in `services/<name>/tests/` or `libs/<name>/tests/`, and
-cross-member integration tests in the root `tests/` directory. Run them with:
+tooling, infrastructure, and cross-member tests in the root `tests/` directory. Run them with:
 
 ```bash
 just test services/api
-just test integration
+just test monorepo
 just test
 ```
 

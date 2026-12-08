@@ -55,7 +55,7 @@ jobs:
           matrix=$(printf '%s\n' "$targets" | jq -Rsc '
             {include: ([split("\n")[]
               | capture("^(?<path>(services|libs)/[^/:]+)[/:]").path]
-              + ["integration"] | unique | map({path: ., id: gsub("/"; "-")}))}')
+              + ["monorepo"] | unique | map({path: ., id: gsub("/"; "-")}))}')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   tooling:

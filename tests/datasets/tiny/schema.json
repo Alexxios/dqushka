@@ -1,0 +1,21 @@
+{
+  "profile": "tiny",
+  "version": 1,
+  "seed": 42,
+  "source": "Synthetic fixtures authored for dqushka; no external dataset used",
+  "csv": {"encoding": "utf-8", "delimiter": ",", "null": "\\N"},
+  "tables": {
+    "customers": {
+      "columns": {"customer_id": "text", "name": "text", "postal_code": "text"},
+      "expected_key": ["customer_id"]
+    },
+    "orders": {
+      "columns": {
+        "order_id": "text", "customer_id": "text", "amount": "decimal",
+        "item_count": "integer", "created_at": "timestamp", "paid": "boolean"
+      },
+      "expected_key": ["order_id"],
+      "expected_references": {"customer_id": "customers.customer_id"}
+    }
+  }
+}

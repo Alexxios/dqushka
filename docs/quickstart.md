@@ -100,6 +100,12 @@ and application metrics configuration.
 
 ## 4. Create a service and shared library
 
+For a reproducible external source before implementing a service, follow the
+[test dataset guide](datasets.md): `just datasets-build tiny`, `just datasets-up`,
+`just datasets-seed tiny`, then `just datasets-verify tiny`. This independent stack
+exports CSV/JSON and serves the same rows through a read-only PostgreSQL account.
+Stop it with `just datasets-down`.
+
 ```bash
 just new-service api "HTTP API"
 just new-lib common "Shared application code"
@@ -221,14 +227,14 @@ just check
 
 The API test calls the application in process and can run with the local server
 stopped. `just check services/api` lints, type-checks, and tests that member. `just check` also
-checks the library, integration tests, generated README, and documentation.
-An empty root integration suite is allowed; each member should have tests.
+checks the library, monorepo tests, generated README, and documentation.
+An empty root monorepo suite is allowed; each member should have tests.
 
 Run only type checks with `just typecheck services/api` or `just typecheck` for
-all members and integration. ty uses each scope's uv environment and declared dependencies.
+all members and monorepo. ty uses each scope's uv environment and declared dependencies.
 
 Put library tests in `libs/common/tests/` and cross-member tests in the root
-`tests/`. Use `just test libs/common` or `just test integration` to select a scope.
+`tests/`. Use `just test libs/common` or `just test monorepo` to select a scope.
 Each test scope has its own environment under `.venvs/` and reports under
 `reports/<scope>/`. For example, API coverage is at
 `reports/services/api/coverage/index.html`.

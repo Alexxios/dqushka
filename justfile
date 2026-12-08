@@ -22,6 +22,26 @@ bootstrap:
         [os.environ["UV_EXECUTABLE"], "sync", "--group", "dev", "--group", "docs"], check=True
     )
 
+# Build deterministic CSV/JSON exports of the local test dataset.
+datasets-build $name="tiny":
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets build "$name"
+
+# Start only the dedicated PostgreSQL source (uses .env, or .env.example if absent).
+datasets-up:
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets up
+
+# Replace only this dataset's schemas in the dedicated source.
+datasets-seed $name="tiny":
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets seed "$name"
+
+# Verify checksums and typed CSV/JSON/PostgreSQL equivalence, including duplicates.
+datasets-verify $name="tiny":
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets verify "$name"
+
+# Stop the dedicated source while preserving its volume.
+datasets-down:
+    {{ quote(UV_EXECUTABLE) }} run --no-project python -m scripts.datasets down
+
 # Create a service, with an optional description.
 new-service $name $description="":
     {{ python }} -m scripts.scaffold.new_member service "$name" --description "$description"
@@ -30,7 +50,7 @@ new-service $name $description="":
 new-lib $name $description="":
     {{ python }} -m scripts.scaffold.new_member lib "$name" --description "$description"
 
-# Test one member or integration; omit scope to test everything separately.
+# Test one member or monorepo; omit scope to test everything separately.
 [script]
 test $scope="": (_validate scope)
     import os
@@ -55,7 +75,7 @@ test $scope="": (_validate scope)
         (report / name).unlink(missing_ok=True)
     env = dict(os.environ)
     env.setdefault("UV_PROJECT_ENVIRONMENT", str(root / ".venvs" / scope))
-    package = ["--all-packages"] if scope == "integration" else []
+    package = ["--all-packages"] if scope == "monorepo" else []
     status = subprocess.run(
         [
             env["UV_EXECUTABLE"],
@@ -69,13 +89,13 @@ test $scope="": (_validate scope)
             "pytest",
             "tests",
         ],
-        cwd=root if scope == "integration" else root / scope,
+        cwd=root if scope == "monorepo" else root / scope,
         env=env,
     ).returncode
     (report / "test.exit").write_text(f"{status}\n")
-    sys.exit(0 if scope == "integration" and status == 5 else status)
+    sys.exit(0 if scope == "monorepo" and status == 5 else status)
 
-# Lint one member or integration; omit scope to lint everything separately.
+# Lint one member or monorepo; omit scope to lint everything separately.
 [script]
 lint $scope="": (_validate scope)
     import os
@@ -94,7 +114,7 @@ lint $scope="": (_validate scope)
     report.mkdir(parents=True, exist_ok=True)
     for name in ("ruff.json", "ruff-format.json", "lint.exit", "format.exit"):
         (report / name).unlink(missing_ok=True)
-    paths = ["conftest.py", "scripts", "tests"] if scope == "integration" else [scope]
+    paths = ["conftest.py", "scripts", "tests"] if scope == "monorepo" else [scope]
     ruff = [os.environ["UV_EXECUTABLE"], "run", "--group", "dev", "python", "-m", "ruff"]
     status = subprocess.run(
         [*ruff, "check", *paths, "--output-format=json", f"--output-file={report / 'ruff.json'}"]
@@ -110,7 +130,7 @@ lint $scope="": (_validate scope)
             print((report / name).read_text())
     sys.exit(bool(status or formatted))
 
-# Check types for one member or integration; omit scope to check everything separately.
+# Check types for one member or monorepo; omit scope to check everything separately.
 [script]
 typecheck $scope="": (_validate scope)
     import os
@@ -128,12 +148,12 @@ typecheck $scope="": (_validate scope)
     root = Path.cwd()
     env = dict(os.environ)
     env.setdefault("UV_PROJECT_ENVIRONMENT", str(root / ".venvs" / scope))
-    package = ["--all-packages"] if scope == "integration" else []
-    paths = ["conftest.py", "scripts", "tests"] if scope == "integration" else ["src", "tests"]
+    package = ["--all-packages"] if scope == "monorepo" else []
+    paths = ["conftest.py", "scripts", "tests"] if scope == "monorepo" else ["src", "tests"]
     sys.exit(
         subprocess.run(
             [env["UV_EXECUTABLE"], "run", "--exact", *package, "--group", "dev", "ty", "check", *paths],
-            cwd=root if scope == "integration" else root / scope,
+            cwd=root if scope == "monorepo" else root / scope,
             env=env,
         ).returncode
     )
@@ -154,14 +174,14 @@ check $scope="": (_validate scope)
     ]
     sys.exit(any(statuses))
 
-# Format one member or integration; omit scope to format all code.
+# Format one member or monorepo; omit scope to format all code.
 [script]
 format $scope="": (_validate scope)
     import os
     import subprocess
 
     scope = os.environ["scope"]
-    paths = ["conftest.py", "scripts", "tests"] if scope == "integration" else [scope or "."]
+    paths = ["conftest.py", "scripts", "tests"] if scope == "monorepo" else [scope or "."]
     subprocess.run(
         [
             os.environ["UV_EXECUTABLE"],
@@ -223,8 +243,8 @@ _validate $scope:
     members = {
         str(p.parent) for group in ("services", "libs") for p in Path(group).glob("*/pyproject.toml")
     }
-    if scope and scope != "integration" and scope not in members:
-        raise SystemExit(f"Unknown scope: {scope}. Use services/<name>, libs/<name>, or integration.")
+    if scope and scope != "monorepo" and scope not in members:
+        raise SystemExit(f"Unknown scope: {scope}. Use services/<name>, libs/<name>, or monorepo.")
 
 # Run every scope even after a failure.
 [script]
@@ -236,7 +256,7 @@ _all $command:
 
     scopes = sorted(
         str(p.parent) for group in ("services", "libs") for p in Path(group).glob("*/pyproject.toml")
-    ) + ["integration"]
+    ) + ["monorepo"]
     statuses = [
         subprocess.run(
             [os.environ["JUST"], "--justfile", os.environ["JUSTFILE"], os.environ["command"], scope]
