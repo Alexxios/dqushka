@@ -179,8 +179,7 @@ endpoints in existing member READMEs, `templates/service/*/README.md`,
     └── monorepo/                      Shared tooling, infrastructure and cross-member results
 ```
 
-The `gh-pages` branch stores the default site and PR previews. Deployment uploads
-an Actions Pages artifact from that branch; Pages keeps **GitHub Actions** as its source.
+Pages deployment uses an Actions artifact; no `gh-pages` Git branch is needed.
 Coverage pages exist only when data is available. Every badge opens its own
 member's report, which links to its coverage and Allure pages.
 
@@ -197,88 +196,70 @@ artifact is uploaded even if its checks fail; the reporting job collects them
 into `check-reports` and, on the default branch, the Pages artifact.
 
 
-## PR summaries
+## PR summaries and optional hosted previews
 
-[The official Allure action](https://github.com/allure-framework/allure-action/tree/v0.9.0)
+[The official Allure action](https://github.com/allure-framework/allure-action)
 (`allure-framework/allure-action@v0.9.0`) creates and updates the PR's
-**Allure Report Summary** comment directly from `pull-request.yml`, following the
-[web template](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707/src/web).
-Allure owns the Markdown rendering, test statistics and comment updates. The table
-has one row per scope, including empty suites, with Name, Duration, Stats, New,
-Flaky, Retry and Report columns. Scope names come from `allure awesome --name`.
-The existing Tests/Lint table and failed-test list remain in the checks job summary;
-lint and type-check failures continue to fail **Repository checks**.
+**Allure Report Summary** comment directly from `pull-request.yml`. This version
+preserves one row per scope, including empty suites, with Name, Duration, Stats,
+New, Flaky, Retry, and Report columns. Allure owns the Markdown rendering and
+comment updates. The Tests/Lint table and failed-test list remain in the checks
+job summary.
 
 The summary job downloads `check-reports` from the current run and collects only
 native `<scope>/allure/` directories into `allure-reports/`. This excludes the
-workspace's custom `summary.json` files from the action's recursive scan.
-Collection works with `integration`, `monorepo`, `services/*` and `libs/*` without
-a hardcoded scope allowlist, so a root-scope rename does not hide the report.
+workspace's custom `summary.json` files from the action's recursive scan while
+preserving the paths needed for report links. The job does not check out PR code.
+It runs whenever Allure generation and artifact upload succeed, including after
+failed tests. PR runs are serialized so reports and comments stay in order.
 
-The job runs once Allure generation and artifact upload succeed, including after
-failed tests, and waits for the preview publication job. If report generation or upload fails, no new Allure comment is
-posted; inspect the failed job and any retained artifacts. Runs for each PR share
-a concurrency queue (`queue: max`, without cancelling an active run), so their
-reporting jobs do not write comments concurrently. Allure updates its existing
-comment on subsequent runs and retries.
+Hosted previews are enabled using the template's `pr_previews=yes` configuration.
+The PR workflow
+calls `publish-previews.yml` with its run ID and waits for deployment before
+running Allure action. A successful deployment supplies `remote-href`; a failed
+deployment still allows a summary without hosted links. The action updates the
+same PR comment on later runs and retries. Fork and Dependabot PRs retain their
+artifacts and job summaries; they skip publication and PR comments because their
+tokens cannot write those comments. Raw reports are retained for 14 days.
 
-Only same-repository PRs with a writable token run the summary job. Fork and
-Dependabot PRs keep their artifacts and job summaries but skip the PR comment.
-The summary job has `actions: read`, `contents: read`, `pull-requests: write` and
-`checks: write`; it does not check out PR code, install project dependencies or
-execute downloaded reports. The previous `workflow_run` comment publisher is
-removed. Until that deletion reaches the default branch, GitHub can still run
-the old publisher alongside the new action on this PR.
+The publisher checks out only default-branch scripts, consumes report files as
+data, rejects archive traversal and links, and never executes them. Generated
+HTML is active content: use previews only for collaborators whose report content
+you trust on the Pages origin.
 
-## Hosted PR reports and `remote-href`
+One concurrency group serializes **all** Pages deployments. The default-branch
+workflow supplies a site artifact; the publisher merges it with recent previews.
+It restores the latest deployed snapshot from a `hosted-site` artifact, including
+snapshots saved by reusable calls in PR runs,
+with 7-day retention refreshed by its daily cleanup. If that artifact expires or
+is deleted, the next publication starts a new snapshot; run default-branch CI to
+restore documentation. Previews are capped at 20, expire after 14 days, and closed
+PR directories are removed on close, daily cleanup, or any publication. A close
+trigger uses default-branch code, never the closing PR's checkout.
 
-The publication flow follows
-[python-course-project](https://github.com/Alexxios/python-course-project/tree/1f8e4d7fdc706baaa0989b800844ddaaa4ccfc91/.github/workflows).
-`publish-reports.yml` stores the current PR artifact under
-`gh-pages:pr-preview/pr-<number>/`, uploads the complete site, and waits for
-`actions/deploy-pages` to succeed. Its output uses the actual deployed Pages URL,
-including a custom domain/project prefix. Only then does the summary job supply
-`remote-href` to Allure action. **Report → View** opens the scope's Allure report;
-New/Flaky/Retry links use the same hosted report with Allure filters.
+The publisher returns the actual URL from `actions/deploy-pages`, including
+custom domains, to the calling PR workflow only after deployment succeeds.
+The workflow passes it to the action's `remote-href` input. **View** opens each scope's Allure report;
+New/Flaky/Retry counts link to its corresponding filters. No repository URL is
+hardcoded. Summary publication requires `pull-requests: write` and `checks: write`;
+artifact access requires `actions: read`. Deployment requires Pages write and
+OIDC. There is no contents write permission in the publisher.
+Configure the `github-pages` environment to permit default-branch deployment and,
+when previews are enabled, deployment from same-repository PR workflows.
+The one-time badge setup waits for successful publication of default-branch reports.
 
-Allure directory paths are preserved, so a preview root such as
-`https://alexxios.github.io/dqushka/pr-preview/pr-19/` resolves the monorepo report
-at `monorepo/allure/`. An embedded `remoteHref` is cleared before rendering to
-avoid retaining an old link when publication fails. Failed publication still
-allows the statistics summary, but fails **Repository checks** for an eligible
-same-repository PR. Fork and Dependabot runs skip both publication and comments.
+### Initial rollout
 
-The publisher checks the PR's open state, repository and current head while holding
-the shared `default-branch-pages` lock. It checks out only default-branch code;
-reports and the `gh-pages` tree are never executed. It uses
-`JamesIves/github-pages-deploy-action@v4` with `force: false` and the GitHub Actions
-bot identity. Before the first preview, it seeds the root site from the latest
-successful default-branch run's documentation and reports. Missing bootstrap
-artifacts fail publication instead of replacing the root site with a placeholder.
+The publisher checks out the default branch. Before `scripts/reports/publish.py`
+is merged there, the workflow uses that exact script from the trusted template
+revision `9b11d26c2859a336f78cff61116754b82efe8707`, never from the PR checkout.
+The initial run seeds the current documentation and reports from a successful
+default-branch CI run so an existing Pages site is preserved while the first
+`hosted-site` snapshot is created. If those artifacts are missing, publication
+fails before deploying. After the script reaches the default branch, ordinary
+publication uses the local default-branch script without the template checkout.
 
-Default-branch deployments update the root and preserve `pr-preview/`. Publishers
-and cleanup hold the same concurrency lock through the Pages deployment, while
-default-branch checks use a separate group to avoid nested lock deadlocks.
-The badge setup workflow recognizes the reusable publisher's successful job.
-
-`cleanup-previews.yml` runs on PR close, daily and on manual dispatch. It uses
-trusted default-branch code, removes only closed numeric PR directories, rechecks
-reopened PRs and preserves the main site, open previews and unrelated paths.
-It redeploys after a removal. The live preview tree is cleaned; Git history is
-preserved. Raw workflow artifacts retain their 14-day lifetime independently.
-
-### Pages environment setup
-
-Keep Pages source **GitHub Actions**. The `github-pages` environment must allow
-`main` and the deployment branch pattern `refs/pull/*/merge`; this is the ref used
-by the same-repository PR workflow. See
-[GitHub deployment branch rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).
-The workflow excludes fork and Dependabot PRs. Hosted reports are active HTML
-from repository collaborators on the Pages origin; only trusted collaborators
-should have repository write access. No custom secret is needed.
-
-Publisher permissions are `contents: write` for `gh-pages`, `actions: read`,
-`pull-requests: read`, `pages: write` and `id-token: write`. Test jobs retain read-only
-permissions. Existing main-branch review and status-check protections are unchanged.
-The new publisher runs during this PR without executing its application/scripts;
-cleanup becomes active once its default-branch workflow and script are merged.
+For reusable calls from PRs, the `github-pages` deployment environment needs
+`main` and the selected branch pattern `refs/pull/*/merge`. Alternatively, the
+owner can allow individual `refs/pull/<number>/merge` refs. This is separate from
+main-branch review protections. See [GitHub deployment branch rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).

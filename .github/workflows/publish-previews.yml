@@ -1,0 +1,120 @@
+name: Publish report previews
+on:
+  workflow_call:
+    inputs:
+      run-id:
+        type: string
+        required: true
+    outputs:
+      preview-url:
+        value: ${{ jobs.publish.outputs.preview-url }}
+  workflow_run:
+    workflows: [Default branch checks and Pages deployment]
+    types: [completed]
+  # Closed PR content is never checked out. This only triggers cleanup.
+  pull_request_target:
+    types: [closed]
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  pages: write
+  id-token: write
+concurrency:
+  group: default-branch-pages
+  queue: max
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      default-ready: ${{ steps.assemble.outputs.default-ready }}
+      preview-url: ${{ steps.preview.outputs.url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      # Bootstrap this feature before its publisher has reached main. The code
+      # comes from a pinned, already-published template revision, never the PR.
+      - uses: actions/checkout@v7
+        if: ${{ hashFiles('scripts/reports/publish.py') == '' }}
+        with:
+          repository: Alexxios/template
+          ref: 9b11d26c2859a336f78cff61116754b82efe8707
+          path: trusted-template
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - id: assemble
+        run: |
+          uv run --no-project python - <<'PYCODE'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from urllib.parse import quote
+
+          site = Path("published-site")
+          if not Path("scripts/reports/publish.py").is_file():
+              source = Path("trusted-template/src/web/{{cookiecutter.project_slug}}")
+              sys.path.insert(0, str(source.resolve()))
+              from scripts.reports.artifacts import REPOSITORY, download, pages
+
+              # Keep the existing default site during the first preview rollout.
+              branch = quote(os.environ["DEFAULT_BRANCH"], safe="")
+              runs = pages(
+                  f"repos/{REPOSITORY}/actions/workflows/ci.yml/runs?branch={branch}&status=success",
+                  "workflow_runs",
+              )
+              baseline = next(
+                  (run for run in runs if run["event"] in {"push", "workflow_dispatch"}
+                   and run["head_repository"]["full_name"] == REPOSITORY), None
+              )
+              if baseline is None or not download(baseline["id"], "documentation", site):
+                  raise SystemExit("Initial publication requires retained default-branch documentation")
+              if not download(baseline["id"], "check-reports", site / "reports"):
+                  raise SystemExit("Initial publication requires retained default-branch reports")
+
+          from scripts.reports.publish import prepare
+          prepare(site, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()))
+          PYCODE
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_RUN_ID: ${{ inputs.run-id }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: published-site/
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Save successfully published snapshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: hosted-site
+          path: published-site/
+          retention-days: 7
+      - name: Return the successfully published preview URL
+        id: preview
+        if: ${{ steps.deploy.outcome == 'success' && steps.assemble.outputs.preview != '' }}
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+          PREVIEW: ${{ steps.assemble.outputs.preview }}
+        run: printf 'url=%s/%s\n' "${PAGE_URL%/}" "$PREVIEW" >> "$GITHUB_OUTPUT"
+
+  default-site-published:
+    permissions: {}
+    needs: publish
+    if: ${{ needs.publish.outputs.default-ready == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Default-branch documentation and reports were deployed"

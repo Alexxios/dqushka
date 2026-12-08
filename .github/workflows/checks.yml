@@ -214,11 +214,16 @@ jobs:
         run: |
           mkdir -p site/reports
           cp -R reports/. site/reports/
-      - name: Retain the default site for publication
-        id: pages
+      - name: Retain default branch site for the serialized publisher
         if: ${{ inputs.publish }}
         uses: actions/upload-artifact@v7
         with:
           name: site-bundle
           path: site/
-          retention-days: 14
+          retention-days: 7
+      - name: Upload Pages artifact
+        id: pages
+        if: ${{ inputs.publish }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/

@@ -47,18 +47,17 @@
 | [Issue #18](https://github.com/Alexxios/dqushka/issues/18) | `.github/workflows/{pull-request,checks}.yml`, `tests/tooling/test_allure_summary.py`, `docs/ci-reports.md` | [Alexxios/template, 9b11d26](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены. Allure action (ISC) подключён как внешний GitHub Action, без копирования его реализации |
 
 Дополнение к Issue #18 / [PR #19](https://github.com/Alexxios/dqushka/pull/19):
-по запросу владельца Codex добавил публикацию PR-preview, передачу реального
-Pages URL в `remote-href` после успешного деплоя, сохранение основного сайта и
-очистку закрытых preview. Изменены CI workflows, `scripts/reports/cleanup.py`,
-регрессионные тесты и руководство по публикации/настройке. Автоматически:
-`just check monorepo` и полный `just check` — 33 теста без пропусков, Ruff, ty,
-генерация, TEAM и строгая сборка MkDocs проходят; pre-commit проходит. Проверка
-реальной публикации и ссылки фиксируется в PR.
-
-Источник дополнения: workflows из
-[python-course-project, 1f8e4d7](https://github.com/Alexxios/python-course-project/tree/1f8e4d7fdc706baaa0989b800844ddaaa4ccfc91/.github/workflows),
-MIT, © 2026 Ace of Cups. Полное уведомление сохранено в
-`LICENSES/python-course-project-MIT.txt`; исходная лицензия проекта не менялась.
-Шаблон [Alexxios/template, 9b11d26](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707/src/web)
-уже поддерживает `pr_previews=yes` и `remote-href`; отдельная Issue о недостающей
-возможности в шаблоне не создавалась.
+Codex включил штатную опцию `pr_previews=yes` из
+[Alexxios/template, 9b11d26](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707/src/web).
+Перенесены publisher, workflow публикации/очистки, передача `preview-url` в
+`remote-href` официального Allure action и регрессионные проверки snapshot/retention.
+Для первоначального запуска добавлен fallback на закреплённый trusted template
+до появления publisher в default branch, с сохранением уже опубликованного сайта.
+Изменены `.github/workflows/`, `scripts/reports/publish.py`,
+`tests/tooling/test_allure_summary.py` и CI/setup документация. Источник и условия:
+Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца, исходная лицензия
+проекта сохранена. Автоматически: `just check monorepo` и полный `just check` —
+33 теста без пропусков, Ruff, ty, генерация, TEAM и строгая сборка MkDocs проходят;
+pre-commit проходит. Результат реальной публикации фиксируется в PR.
+Отдельная Issue в шаблоне не создавалась: `pr_previews=yes` и `remote-href` уже
+поддерживаются указанной версией.

@@ -1,14 +1,12 @@
 """Exercise the native report inputs supplied to the official Allure action."""
 
 import json
-import os
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
-from scripts.reports.cleanup import closed_previews
+from scripts.reports import publish
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -29,9 +27,7 @@ def test_collects_native_allure_directories_without_workspace_summaries(tmp_path
         (directory / "allure").mkdir(parents=True)
         (directory / "summary.json").write_text('{"badges": {}}')
         (directory / "allure/summary.json").write_text(
-            json.dumps(
-                {"name": scope, "stats": {"total": 0}, "remoteHref": "https://stale.example/"}
-            )
+            json.dumps({"name": scope, "stats": {"total": 0}})
         )
         (directory / "allure/index.html").write_text("<html>Allure report</html>")
     result = subprocess.run(
@@ -47,7 +43,6 @@ def test_collects_native_allure_directories_without_workspace_summaries(tmp_path
     }
     for scope in scopes:
         assert (target / scope / "allure/index.html").is_file()
-        assert "remoteHref" not in json.loads((target / scope / "allure/summary.json").read_text())
         assert (tmp_path / "incoming" / scope / "summary.json").is_file()
 
 
@@ -85,111 +80,141 @@ def test_uses_official_action_after_reports_are_ready():
     assert not (ROOT / ".github/workflows/report-summary.yml").exists()
 
 
-def test_publication_preserves_main_and_serializes_deployment():
+def test_template_preview_workflow_uses_trusted_code_and_deployed_url():
     pr = workflow("pull-request")
-    assert pr["jobs"]["publish"]["uses"] == "./.github/workflows/publish-reports.yml"
-    assert "github.event.pull_request.head.sha" in pr["jobs"]["publish"]["with"]["head-sha"]
-    assert pr["jobs"]["required"]["needs"] == ["checks", "publish", "summary"]
-    publisher = workflow("publish-reports")["jobs"]["publish"]
-    assert publisher["concurrency"]["group"] == workflow("cleanup-previews")["concurrency"]["group"]
-    assert workflow("ci")["concurrency"]["group"] != publisher["concurrency"]["group"]
-    checkouts = [step for step in publisher["steps"] if "checkout@" in step.get("uses", "")]
-    assert [step["with"]["ref"] for step in checkouts] == [
-        "${{ github.event.repository.default_branch }}",
-        "gh-pages",
-    ]
-    publish = next(
-        step for step in publisher["steps"] if step.get("name") == "Update main site or PR preview"
-    )
-    assert publish["with"]["force"] is False
-    assert publish["with"]["clean-exclude"] == "${{ inputs.pr-number == 0 && 'pr-preview/' || '' }}"
-    url = next(step for step in publisher["steps"] if step.get("id") == "url")
+    assert pr["jobs"]["publish"]["uses"] == "./.github/workflows/publish-previews.yml"
+    assert pr["jobs"]["publish"]["permissions"]["contents"] == "read"
+    assert "deploy" not in workflow("ci")["jobs"]
+    publisher = workflow("publish-previews")
+    assert publisher["concurrency"]["group"] == "default-branch-pages"
+    assert publisher["concurrency"]["group"] != workflow("ci")["concurrency"]["group"]
+    assert publisher["permissions"]["contents"] == "read"
+    steps = publisher["jobs"]["publish"]["steps"]
+    assert steps[0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert steps[1]["with"]["repository"] == "Alexxios/template"
+    assert steps[1]["with"]["ref"] == "9b11d26c2859a336f78cff61116754b82efe8707"
+    url = next(step for step in steps if step.get("id") == "preview")
     assert "steps.deploy.outcome == 'success'" in url["if"]
-    cleanup = workflow("cleanup-previews")["jobs"]["cleanup"]
-    assert cleanup["steps"][0]["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert url["env"]["PAGE_URL"] == "${{ steps.deploy.outputs.page_url }}"
+    assert "default-site-published" in (ROOT / ".github/workflows/bootstrap-badges.yml").read_text()
 
 
-@pytest.mark.parametrize(
-    "state,sha,repo,ready",
-    [
-        ("open", "a" * 40, "owner/repo", True),
-        ("closed", "a" * 40, "owner/repo", False),
-        ("open", "b" * 40, "owner/repo", False),
-        ("open", "a" * 40, "fork/repo", False),
-    ],
-)
-def test_publisher_rechecks_current_local_pr(tmp_path, state, sha, repo, ready):
-    assert shutil.which("jq"), "jq is required for workflow regression tests"
-    step = workflow("publish-reports")["jobs"]["publish"]["steps"][0]
-    response = tmp_path / "response.json"
-    response.write_text(
-        json.dumps({"state": state, "head": {"sha": sha, "repo": {"full_name": repo}}})
-    )
-    gh = tmp_path / "gh"
-    gh.write_text('#!/bin/sh\ncat "$RESPONSE"\n')
-    gh.chmod(0o755)
-    output = tmp_path / "output"
-    result = subprocess.run(
-        ["bash", "-euo", "pipefail", "-c", step["run"]],
-        cwd=tmp_path,
-        env={
-            **os.environ,
-            "PATH": f"{tmp_path}:{os.environ['PATH']}",
-            "GH_REPO": "owner/repo",
-            "PR_NUMBER": "19",
-            "HEAD_SHA": "a" * 40,
-            "RESPONSE": str(response),
-            "GITHUB_OUTPUT": str(output),
-        },
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-    assert output.exists() == ready
-    if ready:
-        assert output.read_text() == "ready=true\n"
-
-
-def test_deployed_url_keeps_pages_project_or_custom_domain_path(tmp_path):
+def test_preview_url_uses_successful_deployment_base(tmp_path):
     step = next(
         step
-        for step in workflow("publish-reports")["jobs"]["publish"]["steps"]
-        if step.get("id") == "url"
+        for step in workflow("publish-previews")["jobs"]["publish"]["steps"]
+        if step.get("id") == "preview"
     )
     output = tmp_path / "output"
+    import os
+
     result = subprocess.run(
         ["bash", "-euo", "pipefail", "-c", step["run"]],
         env={
             **os.environ,
             "PAGE_URL": "https://reports.example/team/project/",
-            "PR_NUMBER": "19",
+            "PREVIEW": "pr/19/",
             "GITHUB_OUTPUT": str(output),
         },
         capture_output=True,
         text=True,
     )
     assert result.returncode == 0, result.stderr
-    assert output.read_text() == "href=https://reports.example/team/project/pr-preview/pr-19/\n"
+    assert output.read_text() == "url=https://reports.example/team/project/pr/19/\n"
 
 
-def test_cleanup_preserves_open_reopened_and_unrelated_paths(tmp_path):
-    (tmp_path / "index.html").write_text("main site")
-    root = tmp_path / "pr-preview"
-    for name in ("pr-1", "pr-2", "pr-3", "assets", "pr-invalid"):
-        (root / name).mkdir(parents=True)
-    (root / "pr-4").symlink_to(tmp_path, target_is_directory=True)
+def test_preview_retention_closes_expires_and_caps(tmp_path, monkeypatch):
+    # This script has no Cookiecutter substitutions; load its source directly.
+    module = publish
+    now = 2_000_000
+    for number in range(1, 25):
+        directory = tmp_path / "pr" / str(number)
+        directory.mkdir(parents=True)
+        created = 0 if number == 1 else now - number
+        (directory / "preview.json").write_text(json.dumps({"created": created}))
+    module.prune(tmp_path, set(range(1, 24)), now)
+    remaining = {int(path.name) for path in (tmp_path / "pr").iterdir()}
+    assert remaining == set(range(2, 22))
+
+
+@pytest.mark.parametrize("event_kind", ["push", "pull_request", "call", "fork", "missing_reports"])
+def test_preview_assembly_preserves_default_and_only_publishes_current_local_pr(
+    tmp_path, monkeypatch, event_kind
+):
+    module = publish
+    monkeypatch.setattr(module, "REPOSITORY", "owner/repo")
+    site = tmp_path / "site"
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    run = {
+        "id": 2,
+        "run_attempt": 3,
+        "head_sha": "a" * 40,
+        "event": "push" if event_kind == "push" else "pull_request",
+        "head_branch": "main",
+        "head_repository": {"full_name": "other/fork" if event_kind == "fork" else "owner/repo"},
+    }
     calls = []
 
-    def state(number):
-        calls.append(number)
-        return "open" if number == 3 else "closed"
+    def api(path):
+        return run if "/runs/" in path else {"default_branch": "main"}
 
-    assert closed_previews(tmp_path, {1}, state) == ["pr-preview/pr-2"]
-    assert calls == [2, 3]
-    assert (tmp_path / "index.html").read_text() == "main site"
+    def pages(path, key=None):
+        if not key:
+            return [{"number": 7}]
+        assert path.endswith("/actions/artifacts?name=hosted-site")
+        return [
+            {
+                "id": number,
+                "expired": number == 2,
+                "workflow_run": {
+                    "id": number,
+                    "repository_id": 1,
+                    "head_repository_id": 3 if number == 3 else 1,
+                },
+            }
+            for number in (1, 2, 3)
+        ]
 
+    def download(run_id, name, destination, **kwargs):
+        calls.append((run_id, name))
+        if run_id == 1:
+            (destination / "reports").mkdir(parents=True)
+            (destination / "index.html").write_text("old docs")
+            (destination / "reports/index.html").write_text("old default reports")
+            preview = destination / "pr/7"
+            preview.mkdir(parents=True)
+            (preview / "index.html").write_text("old preview")
+            (preview / "preview.json").write_text(
+                json.dumps({"created": module.time.time(), "sha": "b" * 40})
+            )
+            return True
+        if event_kind == "missing_reports":
+            return False
+        destination.mkdir(parents=True)
+        (destination / "index.html").write_text(
+            "new docs" if name == "site-bundle" else "new preview"
+        )
+        return True
 
-def test_cleanup_rejects_symlinked_preview_root(tmp_path):
-    (tmp_path / "pr-preview").symlink_to(tmp_path, target_is_directory=True)
-    with pytest.raises(ValueError, match="symlink"):
-        closed_previews(tmp_path, set(), lambda number: "closed")
+    monkeypatch.setattr(module, "api", api)
+    monkeypatch.setattr(module, "attempt_started", lambda run: "2026-12-04T00:00:00Z")
+    monkeypatch.setattr(module, "pages", pages)
+    monkeypatch.setattr(module, "download", download)
+    monkeypatch.setattr(
+        module,
+        "current_pr",
+        lambda run: {"number": 7, "head": {"repo": {"full_name": "owner/repo"}}},
+    )
+    if event_kind == "call":
+        monkeypatch.setenv("CHECK_RUN_ID", "2")
+        module.prepare(site, {"pull_request": {"number": 7}})
+    else:
+        module.prepare(site, {"workflow_run": {"id": 2}})
+    assert (site / "index.html").read_text() == ("new docs" if event_kind == "push" else "old docs")
+    assert (site / "pr/7/index.html").read_text() == (
+        "new preview" if event_kind in ("pull_request", "call") else "old preview"
+    )
+    assert ("preview=pr/7/" in output.read_text()) == (event_kind in ("pull_request", "call"))
+    if event_kind == "fork":
+        assert calls == [(1, "hosted-site")]

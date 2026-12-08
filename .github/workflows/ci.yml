@@ -18,14 +18,3 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       publish: true
-
-  deploy:
-    needs: checks
-    if: ${{ !cancelled() && needs.checks.outputs.pages-ready == 'true' }}
-    uses: ./.github/workflows/publish-reports.yml
-    permissions:
-      actions: read
-      contents: write
-      pull-requests: read
-      pages: write
-      id-token: write
