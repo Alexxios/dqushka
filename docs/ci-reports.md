@@ -263,3 +263,13 @@ For reusable calls from PRs, the `github-pages` deployment environment needs
 `main` and the selected branch pattern `refs/pull/*/merge`. Alternatively, the
 owner can allow individual `refs/pull/<number>/merge` refs. This is separate from
 main-branch review protections. See [GitHub deployment branch rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).
+
+Pages uses **GitHub Actions** as its publishing source; a `gh-pages` branch is
+not needed. The owner enabled `main` and `refs/pull/*/merge` on 2026-12-08.
+The workflow still excludes fork and Dependabot PRs.
+
+The Pages artifact name includes `github.run_attempt` to avoid duplicate-name
+failures on reruns. Publication waits 60 seconds after upload as a workaround for
+[deploy-pages artifact-listing delays](https://github.com/actions/deploy-pages/issues/451).
+The delay provides time for indexing; a prolonged GitHub service delay can still
+fail deployment. The Allure comment links only successfully deployed reports.
