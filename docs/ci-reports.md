@@ -81,7 +81,7 @@ report directory. `scripts/reports/build.py` only summarizes those outputs; it n
 runs checks nor partitions workspace-wide results. Missing results/tool errors
 show unavailable, empty suites show no tests, and skipped suites show skipped.
 Reports are published after failing checks when report generation succeeds;
-the checks keep their failure status. PRs retain artifacts and receive a result summary; hosted previews are optional.
+the checks keep their failure status. PRs retain artifacts; eligible PRs receive the official Allure summary described below.
 
 ## Browser failure videos
 
@@ -196,38 +196,42 @@ artifact is uploaded even if its checks fail; the reporting job collects them
 into `check-reports` and, on the default branch, the Pages artifact.
 
 
-## PR summaries and optional hosted previews
+## PR summaries
 
-The unprivileged reporting job writes its existing per-scope summaries to the job
-summary. A separate `workflow_run` workflow posts a PR comment after a run, including
-failed tests when their reports exist. It reads only JSON from that exact run's
-artifact created during that run attempt (never an earlier retry artifact) and
-executes only default-branch scripts with stdlib; it never checks out
-or installs PR code. Closed PRs and superseded heads are ignored. Reruns have their
-own summary, and retrying the same run/attempt does not duplicate its comment.
-Raw scope and combined report artifacts are retained for 14 days.
-No Allure action or version ban is added: the existing pinned Allure CLI builder
-continues to own report generation.
+[The official Allure action](https://github.com/allure-framework/allure-action/tree/v0.9.0)
+(`allure-framework/allure-action@v0.9.0`) creates and updates the PR's
+**Allure Report Summary** comment directly from `pull-request.yml`, following the
+[web template](https://github.com/Alexxios/template/tree/9b11d26c2859a336f78cff61116754b82efe8707/src/web).
+Allure owns the Markdown rendering, test statistics and comment updates. The table
+has one row per scope, including empty suites, with Name, Duration, Stats, New,
+Flaky, Retry and Report columns. Scope names come from `allure awesome --name`.
+The existing Tests/Lint table and failed-test list remain in the checks job summary;
+lint and type-check failures continue to fail **Repository checks**.
 
-Set `pr_previews=yes` at generation to enable hosted previews for same-repository
-PRs. Fork PRs retain their artifacts and summaries, but their HTML is never hosted.
-The trusted publisher consumes report files as data, rejects archive traversal and
-links, and never executes them. Generated HTML is active content: use this option
-only for collaborators whose report content you trust on the Pages origin.
+The summary job downloads `check-reports` from the current run and collects only
+native `<scope>/allure/` directories into `allure-reports/`. This excludes the
+workspace's custom `summary.json` files from the action's recursive scan.
+Collection works with `integration`, `monorepo`, `services/*` and `libs/*` without
+a hardcoded scope allowlist, so a root-scope rename does not hide the report.
 
-One concurrency group serializes **all** Pages deployments. The default-branch
-workflow supplies a site artifact; the publisher merges it with recent previews.
-It restores the previous successfully deployed snapshot from an Actions artifact,
-with 7-day retention refreshed by its daily cleanup. If that artifact expires or
-is deleted, the next publication starts a new snapshot; run default-branch CI to
-restore documentation. Previews are capped at 20, expire after 14 days, and closed
-PR directories are removed on close, daily cleanup, or any publication. A close
-trigger uses default-branch code, never the closing PR's checkout.
+The job runs once Allure generation and artifact upload succeed, including after
+failed tests. If report generation or upload fails, no new Allure comment is
+posted; inspect the failed job and any retained artifacts. Runs for each PR share
+a concurrency queue (`queue: max`, without cancelling an active run), so their
+reporting jobs do not write comments concurrently. Allure updates its existing
+comment on subsequent runs and retries.
 
-The publisher takes the actual URL returned by `actions/deploy-pages`, including
-custom domains, and posts a preview link only after deployment succeeds and only
-if that PR head is still current. No repository URL is hardcoded. Snapshot storage
-and comments require Actions read / PR write permissions; deployment requires
-Pages write and OIDC. There is no contents write permission in the publisher.
-Configure the `github-pages` environment to permit this default-branch publisher.
-The one-time badge setup waits for successful publication of default-branch reports.
+Only same-repository PRs with a writable token run the summary job. Fork and
+Dependabot PRs keep their artifacts and job summaries but skip the PR comment.
+The summary job has `actions: read`, `contents: read`, `pull-requests: write` and
+`checks: write`; it does not check out PR code, install project dependencies or
+execute downloaded reports. The previous `workflow_run` comment publisher is
+removed. Until that deletion reaches the default branch, GitHub can still run
+the old publisher alongside the new action on this PR.
+
+Hosted PR previews are not configured in this repository. No `remote-href` is
+supplied, so the action shows statistics without hosted report/filter links.
+Download `check-reports` from the workflow run, extract it, and open
+`<scope>/allure/index.html` or `<scope>/coverage/index.html`. Artifacts are retained
+for 14 days. The default-branch Pages reports remain separate from PR results.
+Hosted previews can be added as a separate task if needed.
