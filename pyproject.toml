@@ -47,7 +47,7 @@ dev = [
 ]
 security = [
     "bandit==1.9.4",
-    "semgrep==1.187.0",
+    "semgrep==1.188.0",
 ]
 docs = [
     "mkdocs>=1.6.1",
