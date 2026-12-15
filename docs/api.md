@@ -18,3 +18,14 @@
 Экспорты [тестового стенда](datasets.md) — входные CSV и JSON-массивы для будущего
 импорта S1. Их наличие не означает, что маршруты импорта, подключения PostgreSQL
 или проверки S2 уже реализованы. На этом этапе API-контракт приложения не меняется.
+
+## Общие контракты IAM
+
+`dq_contracts.LoginResponse` задаёт ответ на успешный вход — JSON с `access_token` и
+`token_type="bearer"`. `dq_contracts.ApiError` задаёт тело ошибки —
+`code`, `message`, JSON-объект `details` и `request_id`. Код HTTP передаётся отдельно.
+
+Клиент `dq_http` вызывает
+`POST /api/v1/auth/login` с `username` и `password` и ожидает 200.
+Для выхода он вызывает `POST /api/v1/auth/logout` с заголовком
+`Authorization: Bearer <token>` и ожидает 204. Серверную сторону реализует сервис IAM.
