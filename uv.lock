@@ -4,11 +4,11 @@ requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version >= '3.15' and extra != 'group-7-dqushka-security' and extra == 'project-7-dqushka'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
-    "python_full_version >= '3.15' and extra != 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version < '3.15' and extra != 'group-7-dqushka-security' and extra == 'project-7-dqushka'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
+    "python_full_version >= '3.15' and extra != 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version < '3.15' and extra != 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
 ]
 conflicts = [[
@@ -18,6 +18,8 @@ conflicts = [[
 
 [manifest]
 members = [
+    "dq-contracts",
+    "dq-http",
     "dqushka",
     "iam",
 ]
@@ -448,8 +450,8 @@ version = "8.4.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -720,6 +722,34 @@ wheels = [
 ]
 
 [[package]]
+name = "dq-contracts"
+version = "0.1.0"
+source = { editable = "libs/dq_contracts" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.14.4" }]
+
+[[package]]
+name = "dq-http"
+version = "0.1.0"
+source = { editable = "libs/dq_http" }
+dependencies = [
+    { name = "dq-contracts" },
+    { name = "httpx" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dq-contracts", editable = "libs/dq_contracts" },
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
+
+[[package]]
 name = "dqushka"
 version = "0.1.0"
 source = { virtual = "." }
@@ -843,8 +873,8 @@ version = "0.141.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1122,6 +1152,7 @@ version = "0.1.0"
 source = { editable = "services/iam" }
 dependencies = [
     { name = "argon2-cffi" },
+    { name = "dq-contracts" },
     { name = "fastapi", version = "0.141.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-7-dqushka-security'" },
     { name = "fastapi", version = "0.165.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'project-7-dqushka' or extra != 'group-7-dqushka-security'" },
     { name = "psycopg", extra = ["binary"] },
@@ -1132,6 +1163,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "argon2-cffi", specifier = ">=25.1.0" },
+    { name = "dq-contracts", editable = "libs/dq_contracts" },
     { name = "fastapi" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2.14.4" },
@@ -1497,8 +1529,8 @@ version = "1.37.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1561,8 +1593,8 @@ version = "1.37.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1595,8 +1627,8 @@ version = "1.37.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1643,8 +1675,8 @@ version = "0.58b0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1774,8 +1806,8 @@ version = "1.37.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1808,8 +1840,8 @@ version = "1.37.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1846,8 +1878,8 @@ version = "0.58b0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
@@ -1882,8 +1914,8 @@ version = "0.58b0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c6/5f/02f31530faf50ef8a41ab34901c05cbbf8e9d76963ba2fb852b0b4065f4e/opentelemetry_util_http-0.58b0.tar.gz", hash = "sha256:de0154896c3472c6599311c83e0ecee856c4da1b17808d39fdc5cce5312e4d89", size = 9411, upload-time = "2025-09-11T11:43:05.602Z" }
@@ -2020,8 +2052,8 @@ version = "6.33.6"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/66/70/e908e9c5e52ef7c3a6c7902c9dfbb34c7e29c25d2f81ade3856445fd5c94/protobuf-6.33.6.tar.gz", hash = "sha256:a6768d25248312c297558af96a9f9c929e8c4cee0659cb07e780731095f38135", size = 444531, upload-time = "2026-03-18T19:05:00.988Z" }
@@ -2322,10 +2354,10 @@ version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
-    "python_full_version >= '3.15' and extra != 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy' and extra == 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
+    "python_full_version >= '3.15' and extra != 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
     "python_full_version < '3.15' and extra != 'group-7-dqushka-security' and extra != 'project-7-dqushka'",
 ]
 dependencies = [
@@ -2385,8 +2417,8 @@ version = "311"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 wheels = [
@@ -3119,8 +3151,8 @@ version = "1.17.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
+    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/95/8f/aeb76c5b46e273670962298c23e7ddde79916cb74db802131d49a85e4b7d/wrapt-1.17.3.tar.gz", hash = "sha256:f66eb08feaa410fe4eebd17f2a2c8e2e46d3476e9f8c783daa8e09e0faa666d0", size = 55547, upload-time = "2025-08-12T05:53:21.714Z" }

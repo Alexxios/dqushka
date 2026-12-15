@@ -8,6 +8,7 @@ requires-python = ">=3.14"
 license = "LicenseRef-Proprietary"
 dependencies = [
     "argon2-cffi>=25.1.0",
+    "dq-contracts",
     "fastapi",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
@@ -59,3 +60,6 @@ relative_files = true
 [tool.coverage.report]
 include_namespace_packages = true
 show_missing = true
+
+[tool.uv.sources]
+dq-contracts = { workspace = true }
