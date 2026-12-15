@@ -7,6 +7,7 @@
 
 | Service | Badges |
 | --- | --- |
+| [iam](services/iam/) | ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey) ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey) ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey) |
 
 ## Libraries
 
