@@ -1,0 +1,54 @@
+[project]
+name = "dq_profile"
+version = "0.1.0"
+description = "\u041f\u0440\u043e\u0444\u0438\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435 \u0442\u0438\u043f\u0438\u0437\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0445 \u0442\u0430\u0431\u043b\u0438\u0446 (S3)"
+authors = [{ name = "Ace of Cups", email = "aglotov@ithse.ru" }]
+readme = "README.md"
+requires-python = ">=3.14"
+license = "LicenseRef-Proprietary"
+dependencies = ["fastapi", "simplejson>=3.20", "uvicorn"]
+
+[project.scripts]
+dq-profile = "dq_profile.cli:main"
+
+[build-system]
+requires = ["setuptools>=84.2.1", "wheel"]
+build-backend = "setuptools.build_meta"
+# End of build dependencies.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+[tool.ty.environment]
+root = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Load shared workspace hooks while retaining this member's pytest configuration.
+addopts = [
+    "--confcutdir=../..",
+    "--import-mode=importlib",
+    "--cov",
+    "--cov-report=term-missing",
+    "--cov-report=html:../../reports/services/dq_profile/coverage",
+    "--cov-report=xml:../../reports/services/dq_profile/coverage.xml",
+    "--cov-report=json:../../reports/services/dq_profile/coverage.json",
+    "--junitxml=../../reports/services/dq_profile/junit.xml",
+    "--alluredir=../../reports/services/dq_profile/allure-results",
+    "--clean-alluredir",
+    "--video=retain-on-failure",
+    "--output=../../reports/services/dq_profile/playwright",
+]
+
+[tool.coverage.run]
+source = ["src"]
+data_file = "../../reports/services/dq_profile/.coverage"
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+include_namespace_packages = true
+show_missing = true

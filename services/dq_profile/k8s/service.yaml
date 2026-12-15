@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "dq-profile"
+  labels:
+    app.kubernetes.io/name: "dq-profile"
+spec:
+  type: ClusterIP # Expose the service inside the cluster.
+  selector:
+    app.kubernetes.io/name: "dq-profile"
+  ports:
+    - name: http
+      port: 80
+      targetPort: http # Matches the named container port in the Deployment.
