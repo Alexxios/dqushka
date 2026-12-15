@@ -50,3 +50,16 @@ Codex подготовил модели ответов, клиент IAM, тес
 генератор пакетов репозитория. Изолированные проверки прошли: 5 тестов
 `dq_contracts` и 7 тестов `dq_http`, а также Ruff и ty для обоих пакетов.
 Результаты общей проверки и интеграционных тестов зафиксированы в PR.
+
+## Интерфейс входа и выхода
+
+В рамках [Issue #24](https://github.com/Alexxios/dqushka/issues/24) OpenAI Codex
+подготовил `services/ui`, AppTest, smoke-тест, Dockerfile, Kubernetes-манифесты,
+описание API и состояния сессии, настройку окружения и lock-файл. Каркас создан
+командой `just new-service ui` из шаблона репозитория (LicenseRef-Proprietary).
+
+`just check services/ui` прошёл, 13 тестов. Полный `just check` прошёл, 48 тестов без
+пропусков. В Chromium проверены отказ и успешный вход через работающий IAM с одноразовой
+PostgreSQL, затем выход. В локальном Kubernetes собранный образ прошёл rollout, Service
+ответил `200 ok` на `/_stcore/health`. При недоступном IAM форма в Chromium показала
+ошибку и очистила пароль.

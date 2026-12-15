@@ -7,6 +7,7 @@
 
 | Service | Badges |
 | --- | --- |
+| [ui](services/ui/) | ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey) ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey) ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey) |
 
 ## Libraries
 
@@ -31,10 +32,10 @@ mentor access and protection of `main`, before team development. Read
 
 ## Stack and project documentation
 
-Python 3.14, uv workspaces, FastAPI/Uvicorn services,
+Python 3.14, uv workspaces, Streamlit UI, FastAPI/Uvicorn scaffolds,
 PostgreSQL and Redis, Docker Compose/Kubernetes, Prometheus/Grafana, pytest,
 Ruff, ty, Just, Pants, MkDocs and GitHub Actions are included as development tooling
-and scaffolds. The initial workspace has no application services or database schema.
+and scaffolds. The [Streamlit UI](services/ui/README.md) provides sign-in and sign-out via IAM.
 Maintain [architecture](docs/architecture.md), [data model](docs/data-model.md),
 [API](docs/api.md), and [AI/source declarations](docs/ai-usage.md) with the code.
 
@@ -44,7 +45,14 @@ Maintain [architecture](docs/architecture.md), [data model](docs/data-model.md),
 Set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, and
 `REDIS_PORT` there. The example credentials are for local development only.
 Document new application variables in `.env.example`; never commit real secrets.
-After creating the example `api` service below:
+Run the UI from the workspace root with a running IAM at the root URL in `IAM_URL`:
+
+```bash
+uv run --env-file .env --locked --package ui streamlit run services/ui/src/ui/main.py
+```
+
+Open <http://127.0.0.1:8501>. To start the separate FastAPI scaffold example
+after creating the `api` member:
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
@@ -66,7 +74,7 @@ preparation is planned separately; the current runnable dataset is `tiny`.
 
 ## Database migrations
 
-There is no application schema or migration command in the empty workspace.
+There is no application schema or migration command for the UI.
 The first persistence change must introduce reproducible migrations and document
 their exact commands in the service README and [migration guide](docs/migrations.md).
 Validate creation from scratch and upgrades; manual-only schema changes are prohibited.
@@ -89,12 +97,12 @@ just check
 ```
 
 Members contain an editable `pyproject.toml`, `src/<package>/`, and `tests/`.
-Services also have a FastAPI `app`, a Dockerfile that starts Uvicorn on port 80,
+Generated service scaffolds also have a FastAPI `app`, a Dockerfile that starts Uvicorn on port 80,
 and `k8s/` defaults for a Deployment, a ClusterIP Service, and Kustomize. Each service
 README explains image configuration and deployment. Libraries contain Python
 packages without deployment files. Root `tests/` contains shared tooling, infrastructure, and cross-member tests.
 
-Service `main.py` assembles the application and its lifespan; `routers/health.py`
+The FastAPI scaffold’s `main.py` assembles the application and its lifespan; `routers/health.py`
 provides `/health/live` and `/health/ready` for HTTP probes. Readiness returns 503
 when the instance is unavailable. Add route groups under `routers/` and register
 them in `create_app()`.

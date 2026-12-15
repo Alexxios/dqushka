@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "ui"
+  labels:
+    app.kubernetes.io/name: "ui"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "ui"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "ui"
+    spec:
+      automountServiceAccountToken: false # Enable if the app needs in-cluster API credentials.
+      containers:
+        - name: "ui"
+          image: ui:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: IAM_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: ui-config
+                  key: IAM_URL
+          ports:
+            - name: http
+              containerPort: 8501
+          startupProbe: # Allow up to five minutes for application initialization.
+            httpGet:
+              path: /_stcore/health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe: # Stop routing traffic when the application is not ready.
+            httpGet:
+              path: /_stcore/health
+              port: http
+            periodSeconds: 10
+          livenessProbe: # Restart the container after repeated failures.
+            httpGet:
+              path: /_stcore/health
+              port: http
+            periodSeconds: 10
+          resources: # Tune scheduling requests and runtime limits for the workload.
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
