@@ -1,0 +1,52 @@
+[project]
+name = "dq_contracts"
+version = "0.1.0"
+description = "Shared API response contracts"
+authors = [{ name = "Ace of Cups", email = "aglotov@ithse.ru" }]
+readme = "README.md"
+requires-python = ">=3.14"
+license = "LicenseRef-Proprietary"
+dependencies = ["pydantic>=2.14.4"]
+
+
+[build-system]
+requires = ["setuptools>=84.2.1", "wheel"]
+build-backend = "setuptools.build_meta"
+# End of build dependencies.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+[tool.ty.environment]
+root = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Load shared workspace hooks while retaining this member's pytest configuration.
+addopts = [
+    "--confcutdir=../..",
+    "--import-mode=importlib",
+    "--cov",
+    "--cov-report=term-missing",
+    "--cov-report=html:../../reports/libs/dq_contracts/coverage",
+    "--cov-report=xml:../../reports/libs/dq_contracts/coverage.xml",
+    "--cov-report=json:../../reports/libs/dq_contracts/coverage.json",
+    "--junitxml=../../reports/libs/dq_contracts/junit.xml",
+    "--alluredir=../../reports/libs/dq_contracts/allure-results",
+    "--clean-alluredir",
+    "--video=retain-on-failure",
+    "--output=../../reports/libs/dq_contracts/playwright",
+]
+
+[tool.coverage.run]
+source = ["src"]
+data_file = "../../reports/libs/dq_contracts/.coverage"
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+include_namespace_packages = true
+show_missing = true

@@ -43,3 +43,10 @@
 | --- | --- | --- | --- |
 | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | Каркас workspace, scripts/, templates/, infra/, CI и документация | [Alexxios/template, src/web, 22674fa](https://github.com/Alexxios/template/tree/22674fa2af3bc86b2954c2348f532992823b79bb/src/web) | Proprietary; источник и целевой проект принадлежат Alexxios. Генерация выполнена по запросу владельца. Сохранены исходная лицензия проекта и copyright Ace of Cups |
 | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | `justfile`, конфигурация ty и CI, шаблоны пакетов, документация; тесты адаптированы из `tests/web/test_commands.py` и `tests/web/test_isolation.py` | [Alexxios/template, 5c22407](https://github.com/Alexxios/template/tree/5c224073c0d7b8ae91fa51cd8323053edfc75b7a) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены |
+
+## Общие контракты и HTTP-клиент (Issue #23)
+
+Codex подготовил модели ответов, клиент IAM, тесты и документацию, используя
+генератор пакетов репозитория. Изолированные проверки прошли: 5 тестов
+`dq_contracts` и 7 тестов `dq_http`, а также Ruff и ty для обоих пакетов.
+Результаты общей проверки и интеграционных тестов зафиксированы в PR.
