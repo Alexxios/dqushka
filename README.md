@@ -7,6 +7,7 @@
 
 | Service | Badges |
 | --- | --- |
+| [iam](services/iam/) | ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey) ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey) ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey) |
 
 ## Libraries
 
@@ -34,7 +35,7 @@ mentor access and protection of `main`, before team development. Read
 Python 3.14, uv workspaces, FastAPI/Uvicorn services,
 PostgreSQL and Redis, Docker Compose/Kubernetes, Prometheus/Grafana, pytest,
 Ruff, ty, Just, Pants, MkDocs and GitHub Actions are included as development tooling
-and scaffolds. The initial workspace has no application services or database schema.
+and scaffolds. The [IAM service](services/iam/README.md) provides the first administrator, login and logout.
 Maintain [architecture](docs/architecture.md), [data model](docs/data-model.md),
 [API](docs/api.md), and [AI/source declarations](docs/ai-usage.md) with the code.
 
@@ -44,16 +45,10 @@ Maintain [architecture](docs/architecture.md), [data model](docs/data-model.md),
 Set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, and
 `REDIS_PORT` there. The example credentials are for local development only.
 Document new application variables in `.env.example`; never commit real secrets.
-After creating the example `api` service below:
-
-```bash
-docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
-uv run --package api uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-API documentation: [API guide](docs/api.md), local <http://127.0.0.1:8000/docs>
-and <http://127.0.0.1:8000/openapi.json>. Run `just test` for all test scopes,
-`just test services/api` for that service, or `just check` for all checks.
+For IAM, create the dedicated PostgreSQL database and set `IAM_DATABASE_URL`.
+Follow the [IAM setup and login walkthrough](services/iam/README.md) from the workspace root.
+The [API guide](docs/api.md) describes the two public endpoints and error responses.
+Run `just check services/iam` for IAM or `just check` for all scopes.
 
 ## Local test datasets
 
@@ -66,10 +61,9 @@ preparation is planned separately; the current runnable dataset is `tiny`.
 
 ## Database migrations
 
-There is no application schema or migration command in the empty workspace.
-The first persistence change must introduce reproducible migrations and document
-their exact commands in the service README and [migration guide](docs/migrations.md).
-Validate creation from scratch and upgrades; manual-only schema changes are prohibited.
+With `IAM_DATABASE_URL` set, run `uv run --package iam dq-iam migrate` to apply
+the bundled SQL migrations. Check the installed revision with
+`uv run --package iam dq-iam version`. See the [migration guide](docs/migrations.md).
 
 ## Development
 

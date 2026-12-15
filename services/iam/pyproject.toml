@@ -1,0 +1,65 @@
+[project]
+name = "iam"
+version = "0.1.0"
+description = "First administrator and opaque sessions for INT-11"
+authors = [{ name = "Ace of Cups", email = "aglotov@ithse.ru" }]
+readme = "README.md"
+requires-python = ">=3.14"
+license = "LicenseRef-Proprietary"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "dq-contracts",
+    "fastapi",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "uvicorn",
+]
+
+
+[project.scripts]
+dq-iam = "iam.cli:main"
+
+[build-system]
+requires = ["setuptools>=84.2.1", "wheel"]
+build-backend = "setuptools.build_meta"
+# End of build dependencies.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed", "migrations/*.sql"]
+
+[tool.ty.environment]
+root = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Load shared workspace hooks while retaining this member's pytest configuration.
+addopts = [
+    "--confcutdir=../..",
+    "--import-mode=importlib",
+    "--cov",
+    "--cov-report=term-missing",
+    "--cov-report=html:../../reports/services/iam/coverage",
+    "--cov-report=xml:../../reports/services/iam/coverage.xml",
+    "--cov-report=json:../../reports/services/iam/coverage.json",
+    "--junitxml=../../reports/services/iam/junit.xml",
+    "--alluredir=../../reports/services/iam/allure-results",
+    "--clean-alluredir",
+    "--video=retain-on-failure",
+    "--output=../../reports/services/iam/playwright",
+]
+
+[tool.coverage.run]
+source = ["src"]
+data_file = "../../reports/services/iam/.coverage"
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+include_namespace_packages = true
+show_missing = true
+
+[tool.uv.sources]
+dq-contracts = { workspace = true }
