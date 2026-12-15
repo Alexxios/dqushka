@@ -1,27 +1,16 @@
-"""Application assembly and lifecycle for iam."""
-
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+"""Application assembly for IAM."""
 
 from fastapi import FastAPI
 
+from iam.errors import install_handlers
+from iam.routers.auth import router as auth_router
 from iam.routers.health import router as health_router
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    # Initialize required resources before marking this instance ready.
-    app.state.ready = True
-    try:
-        yield
-    finally:
-        app.state.ready = False
-        # Close application resources here.
-
-
 def create_app() -> FastAPI:
-    app = FastAPI(lifespan=lifespan)
-    app.state.ready = False
+    app = FastAPI(title="dqushka IAM")
+    install_handlers(app)
+    app.include_router(auth_router)
     app.include_router(health_router)
     return app
 

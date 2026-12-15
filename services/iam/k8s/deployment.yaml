@@ -19,6 +19,12 @@ spec:
         - name: "iam"
           image: iam:dev
           imagePullPolicy: IfNotPresent
+          env:
+            - name: IAM_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: iam-database
+                  key: url
           ports:
             - name: http
               containerPort: 80 # Matches Uvicorn's listening port in the Dockerfile.

@@ -1,107 +1,62 @@
-# iam
+# IAM
 
 ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey)
 ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey)
 ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey)
 
-First administrator and opaque sessions for INT-11
+Оператор создаёт первого администратора командой `dq-iam bootstrap-admin`. Клиент вызывает публичные методы входа и выхода INT-11. Состояние хранится в PostgreSQL, в собственной базе `dq_iam`.
 
-Run `just check services/iam` from the workspace root.
-Add dependencies with `uv add --package iam <dependency>`.
+## Локальный запуск
 
-## Structure
-
-```text
-src/iam/
-├── __init__.py
-├── main.py              # Application factory, lifespan, and ASGI app
-├── py.typed
-└── routers/
-    ├── __init__.py
-    └── health.py        # Liveness and readiness routes
-```
-
-`src/` separates installable Python code from tests and project tooling.
-`iam` is the import package, so imports use
-`iam.routers`, without `src` in the module path.
-The package name also keeps services' modules distinct in workspace integration
-tests. See the [Python layout comparison](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/).
-
-`main.py` assembles the application with `create_app()` and registers routers.
-Add route groups under `routers/` and include them in the factory. Initialize
-required resources in `lifespan()` before setting `app.state.ready = True`;
-close them during cleanup. Each application instance has its own readiness state.
-
-## Server
-
-`src/iam/main.py` exposes the FastAPI `app`.
-The Dockerfile starts it with:
+Из корня workspace выполните `just bootstrap`. Для стандартного локального Compose создайте отдельную роль и БД один раз. В примере `app` — настроенный в Compose администратор PostgreSQL. `createuser` запросит пароль новой **роли БД** с отключённым эхом.
 
 ```bash
-uv run --no-sync uvicorn iam.main:app --host 0.0.0.0 --port 80
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait postgres
+docker compose --env-file .env -f infra/docker-compose.yml exec postgres createuser -U app --pwprompt --no-superuser --no-createdb --no-createrole dq_iam
+docker compose --env-file .env -f infra/docker-compose.yml exec postgres createdb -U app --owner=dq_iam dq_iam
+docker compose --env-file .env -f infra/docker-compose.yml exec postgres psql -U app -d dq_iam -c 'REVOKE ALL ON DATABASE dq_iam FROM PUBLIC'
 ```
 
-FastAPI and Uvicorn are declared as service dependencies. The image installs
-them from the workspace lockfile at build time; `--no-sync` reuses that environment
-at startup. For local development, run from the workspace root:
+Задайте `IAM_DATABASE_URL` в окружении. Для локального запуска можно использовать URL без пароля и указать пароль роли БД в личном `~/.pgpass` с правами 0600. Подставьте порт из `POSTGRES_PORT`, если он отличается от 5432. Сервис, миграции и CLI проверяют имя БД.
 
 ```bash
-uv run --package iam uvicorn iam.main:app --host 127.0.0.1 --port 8000 --reload
+export IAM_DATABASE_URL=postgresql://dq_iam@127.0.0.1:5432/dq_iam
+uv run --locked --package iam dq-iam migrate
+uv run --locked --package iam dq-iam version
+uv run --locked --package iam dq-iam bootstrap-admin admin
+uv run --locked --package iam uvicorn iam.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 ```
 
-## Health checks
+Текущая версия схемы — 2. Bootstrap запрашивает и подтверждает отдельный **пароль пользователя IAM** (12–1024 символа) через терминал со скрытым вводом. Логин чувствителен к регистру, допускает от 1 до 128 символов из `A–Z a–z 0–9 . _ -`. Если в БД уже есть учётная запись, команда завершится с кодом 1. Повторный запуск миграций сохраняет данные.
 
-| Endpoint | Successful response | Purpose |
-| --- | --- | --- |
-| `GET /health/live` | `200 {"status":"ok"}` | The application can respond. Keep it independent of external services. |
-| `GET /health/ready` | `200 {"status":"ready"}` | This instance has finished initialization and can accept traffic. Returns 503 when `app.state.ready` is false. |
+## Проверка сценария
 
-Readiness starts false, becomes true during startup, and resets during lifespan
-cleanup. The default checks application lifecycle only. Add bounded checks for
-required dependencies in `routers/health.py`; return 503 if an essential dependency
-is unavailable. A database outage should not make the liveness endpoint fail.
-
-## Kubernetes
-
-`k8s/` contains a Deployment, a ClusterIP Service, and a Kustomize configuration.
-The Kubernetes resource name is `iam`; the Python
-package and workspace directory remain `iam`.
-
-Uvicorn listens on `0.0.0.0:80` in the container. The Service routes port 80 to
-the container's named `http` port. Startup and liveness probes request
-`/health/live`; readiness requests `/health/ready`. A failed readiness probe
-stops Service traffic, while repeated startup or liveness failures restart the
-container. For a worker without HTTP endpoints, remove the
-Service from `kustomization.yaml`, remove or replace the ports and HTTP probes,
-and replace the Uvicorn command in the Dockerfile with the worker command.
-
-The Deployment starts one replica, requesting 100m CPU and 128Mi memory with
-limits of 500m CPU and 256Mi memory. Adjust resources, replica count, ports, and
-probes for the application. Configure application environment variables and
-Secret references in `deployment.yaml`; the local Compose stack and `.env` are
-not provisioned in Kubernetes.
-
-Set `images[].newName` and `newTag` in `k8s/kustomization.yaml` to your image
-repository and an immutable release tag. Replace the example registry and tag
-in these commands to match. Build from the workspace root so local libraries
-and the shared lockfile are available:
+При запущенном сервере следующий пример спрашивает пароль и печатает только результаты выхода. Выполните из корня workspace.
 
 ```bash
-uv lock
-docker build -f services/iam/Dockerfile -t registry.example.com/your-team/iam:dev .
-docker push registry.example.com/your-team/iam:dev
-kubectl kustomize services/iam/k8s
-kubectl apply -n default -k services/iam/k8s
-kubectl rollout status -n default deployment/iam
-kubectl port-forward -n default service/iam 8080:80
+uv run --locked --package dq-http python - <<'PY'
+from getpass import getpass
+import httpx
+from dq_http import IamClient, IamError
+
+with httpx.Client(base_url="http://127.0.0.1:8000", timeout=10) as http:
+    iam = IamClient(http)
+    token = iam.login("admin", getpass("IAM password: "))
+    iam.logout(token)
+    print("Сессия отозвана.")
+    try:
+        iam.logout(token)
+    except IamError as exc:
+        print(exc.status_code, exc.code)  # 401 invalid_session
+PY
 ```
 
-Use your intended kubectl context and replace `default` with an existing target
-namespace. For private registries, configure `imagePullSecrets` in the Deployment.
-The Service is cluster-internal; port forwarding exposes it at
-<http://localhost:8080> for local testing. Shared environment overlays can live
-under `infra/k8s/`. See the
-[Kustomize guide](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
-for image overrides and overlays, and the
-[probe guide](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
-for application health checks.
+Полный контракт и коды ошибок описаны в [API проекта](../../docs/api.md). Локальная схема доступна по адресу <http://127.0.0.1:8000/openapi.json>. `GET /health/live` проверяет процесс. `GET /health/ready` проверяет соединение и актуальность миграций. Для автоматической проверки нужна работающая Docker Engine. `just check services/iam` запускает тесты со своим одноразовым PostgreSQL. `just check monorepo` также проверяет совместимость с `dq_http`.
+
+## Развёртывание и границы
+
+Соберите контейнер командой `docker build -f services/iam/Dockerfile -t iam:dev .` из корня workspace. Deployment читает `IAM_DATABASE_URL` из Secret `iam-database`, ключ `url`. До запуска примените миграции от имени владельца БД. Ограничьте доступ к CLI и реквизитам БД кругом операторов. Вне loopback клиентские запросы должны идти по HTTPS до доверенной точки завершения TLS. Для соединения с удалённым PostgreSQL укажите TLS-параметры окружения, например `sslmode=verify-full` и доверенный корневой сертификат.
+
+Лимит использует адрес TCP-клиента, переданный ASGI-сервером. При запуске указанной командой Uvicorn игнорирует заголовки пересылки адресов. За обратным прокси клиенты делят лимит адреса этого прокси. Настройка доверенных прокси относится к развёртыванию. Исключайте тела HTTP, заголовок Authorization и параметры SQL из журналов и трассировок.
+
+Этап покрывает создание первого администратора, вход и отзыв предъявленной сессии. Управление пользователями и ролями, смена и сброс паролей, служебные ключи, внутренний introspection и полный аудит FR-IAM относятся к последующим этапам.

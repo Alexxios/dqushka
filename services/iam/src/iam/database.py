@@ -2,7 +2,7 @@
 
 import os
 from importlib.resources import files
-from typing import LiteralString
+from typing import LiteralString, cast
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
@@ -42,6 +42,6 @@ def migrate(target: int = len(REVISIONS)) -> None:
         conn.execute("CREATE TABLE IF NOT EXISTS iam_schema_versions (version integer PRIMARY KEY)")
         for index in range(current, target):
             # Only SQL bundled with this release can be applied.
-            sql: LiteralString = files("iam").joinpath("migrations", REVISIONS[index]).read_text()
-            conn.execute(sql)
+            sql = files("iam").joinpath("migrations", REVISIONS[index]).read_text()
+            conn.execute(cast(LiteralString, sql))
             conn.execute("INSERT INTO iam_schema_versions VALUES (%s)", (index + 1,))

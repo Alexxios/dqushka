@@ -9,4 +9,4 @@ COPY . .
 RUN uv sync --locked --package iam --no-dev --no-editable
 EXPOSE 80
 # Start the ASGI app using the environment installed during the build.
-CMD ["uv", "run", "--no-sync", "uvicorn", "iam.main:app", "--host", "0.0.0.0", "--port", "80"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "iam.main:app", "--no-proxy-headers", "--no-access-log", "--host", "0.0.0.0", "--port", "80"]

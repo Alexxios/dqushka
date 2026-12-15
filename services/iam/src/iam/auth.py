@@ -7,10 +7,10 @@ from ipaddress import IPv4Address, IPv6Address
 from threading import BoundedSemaphore
 
 from argon2 import PasswordHasher, Type
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from pydantic import SecretStr
 
-from iam.database import connect
+from iam.database import DatabaseUnavailableError, connect
 
 USERNAME_PATTERN = r"^[A-Za-z0-9._-]{1,128}$"
 MAX_PASSWORD_LENGTH = 1024
@@ -76,6 +76,8 @@ def login(
             HASHER.verify(account[1] if account else _DUMMY_HASH, password.get_secret_value())
         except VerifyMismatchError:
             account = None
+        except InvalidHashError, VerificationError:
+            raise DatabaseUnavailableError("Stored password hash cannot be verified") from None
         if account is None:
             conn.execute(
                 """DELETE FROM iam_login_failures WHERE failure_id IN (
