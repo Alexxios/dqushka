@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>От срезов до отчёта · dqushka</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #fff;
+        --foreground: #182b36;
+        --muted: #eef3f6;
+        --border: #cbd6da;
+        --muted-foreground: #4a606b;
+        --viz-series-1: #24698f;
+        --viz-series-2: #a64c27;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #121b20;
+          --foreground: #e6eff2;
+          --muted: #21323b;
+          --border: #42545d;
+          --muted-foreground: #b6c8d0;
+          --viz-series-1: #7dc5ec;
+          --viz-series-2: #f3a277;
+        }
+      }
+      body {
+        background: var(--background);
+        color: var(--foreground);
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        max-width: 70rem;
+        margin: auto;
+        padding: clamp(12px, 3vw, 32px);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      hr {
+        width: 100%;
+        border: 0;
+        border-top: 1px solid var(--border);
+      }
+      a {
+        color: var(--viz-series-1);
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.45em 0.7em;
+        max-width: 100%;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        border-color: var(--viz-series-1);
+        background: var(--viz-series-1);
+        color: var(--background);
+        font-weight: 600;
+      }
+      :focus-visible {
+        outline: 3px solid var(--viz-series-1);
+        outline-offset: 3px;
+      }
+      .viz-row,
+      .viz-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+      }
+      .form-label {
+        display: grid;
+        gap: 4px;
+        font-size: 0.93rem;
+      }
+      .table-responsive {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        padding: 0.4em 0.5em;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--border);
+      }
+      @media (max-width: 540px) {
+        .form-label {
+          width: 100%;
+        }
+      }
+
+      #dqushka-atlas {
+        --a: var(--viz-series-1);
+        --b: var(--viz-series-2);
+        --ink: var(--foreground);
+        --soft: var(--muted-foreground);
+        color: var(--ink);
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #dqushka-atlas * {
+        min-width: 0;
+        box-sizing: border-box;
+      }
+      #dqushka-atlas hr {
+        margin: 0;
+      }
+      #dqushka-atlas .dq-head {
+        padding-inline-end: 76px;
+      }
+      #dqushka-atlas .dq-head h1 {
+        font-size: clamp(23px, 3.8vw, 33px);
+        font-weight: 550;
+        letter-spacing: -0.04em;
+        line-height: 1.16;
+        margin-top: 3px;
+      }
+      #dqushka-atlas .dq-kicker {
+        font-size: 12px;
+        color: var(--soft);
+        font-weight: 500;
+        letter-spacing: 0.045em;
+      }
+      #dq-road {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+      }
+      #dqushka-atlas .dq-stop {
+        position: relative;
+        display: grid;
+        grid-template-rows: 50px auto;
+        align-content: stretch;
+        justify-items: center;
+        gap: 4px;
+        text-align: center;
+      }
+      #dqushka-atlas .dq-sketch {
+        width: 82px;
+        height: 50px;
+        max-width: 100%;
+        margin: auto;
+        color: var(--a);
+        overflow: visible;
+      }
+      #dqushka-atlas .dq-stop:not(:last-child)::after {
+        content: '→';
+        position: absolute;
+        inset-inline-end: -11px;
+        top: 17px;
+        font-size: 15px;
+        color: var(--soft);
+      }
+      #dq-tools {
+        justify-content: flex-end;
+      }
+      #dq-detail,
+      #dq-figure,
+      #dq-evidence,
+      #dq-catalog {
+        display: grid;
+        gap: 12px;
+      }
+      #dqushka-atlas .dq-section-head {
+        display: grid;
+        gap: 3px;
+      }
+      #dqushka-atlas h3 {
+        line-height: 1.25;
+        font-size: 21px;
+        font-weight: 550;
+        letter-spacing: -0.025em;
+      }
+      #dq-controls:empty {
+        display: none;
+      }
+      #dqushka-atlas .dq-panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      #dqushka-atlas .dq-sheet {
+        padding: 14px;
+        display: grid;
+        align-content: start;
+        gap: 10px;
+        background: color-mix(in srgb, var(--a) 5%, var(--background));
+        border-top: 3px solid var(--a);
+        border-radius: 0 0 7px 7px;
+      }
+      #dqushka-atlas .dq-sheet.b {
+        background: color-mix(in srgb, var(--b) 6%, var(--background));
+        border-top-color: var(--b);
+      }
+      #dqushka-atlas .dq-sheet.empty {
+        border-top-style: dashed;
+        background: var(--muted);
+      }
+      #dqushka-atlas .dq-name {
+        font-size: 17px;
+        font-weight: 550;
+        line-height: 1.3;
+      }
+      #dqushka-atlas .dq-big {
+        font-size: 24px;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+      }
+      #dqushka-atlas .dq-label {
+        font-size: 12px;
+        color: var(--soft);
+      }
+      #dqushka-atlas .dq-code {
+        font-family: ui-monospace, monospace;
+        font-size: 0.92em;
+        overflow-wrap: anywhere;
+      }
+      #dqushka-atlas .dq-note {
+        padding: 8px 12px;
+        border-inline-start: 3px solid var(--a);
+        background: color-mix(in srgb, var(--a) 5%, var(--background));
+      }
+      #dqushka-atlas .dq-chiprow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      #dqushka-atlas .dq-chip {
+        border-radius: 4px;
+        background: var(--muted);
+        padding: 3px 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      #dqushka-atlas .dq-bars {
+        display: grid;
+        gap: 4px;
+      }
+      #dqushka-atlas .dq-bars .dq-line {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr) 44px;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      #dqushka-atlas .dq-track {
+        height: 8px;
+        background: color-mix(in srgb, var(--foreground) 7%, transparent);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      #dqushka-atlas .dq-fill {
+        height: 100%;
+        background: var(--a);
+      }
+      #dqushka-atlas .dq-fill.b {
+        background: var(--b);
+      }
+      #dqushka-atlas .dq-flow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      #dqushka-atlas .dq-node {
+        padding: 7px 9px;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--a) 10%, var(--background));
+        color: var(--ink);
+      }
+      #dqushka-atlas .dq-route {
+        display: grid;
+        grid-template-columns: minmax(85px, 115px) minmax(0, 1fr);
+        align-items: start;
+        gap: 10px;
+        padding-block: 6px;
+      }
+      #dqushka-atlas .dq-eitem {
+        display: grid;
+        grid-template-columns: minmax(155px, 26%) minmax(0, 1fr);
+        gap: 10px;
+        padding: 7px 0;
+        border-top: 1px solid var(--border);
+        line-height: 1.4;
+      }
+      #dqushka-atlas .dq-titlelink {
+        font-weight: 500;
+        text-underline-offset: 3px;
+      }
+      #dqushka-atlas .dq-id {
+        font-size: 11px;
+        color: var(--soft);
+        font-family: ui-monospace, monospace;
+        white-space: nowrap;
+        margin-inline-end: 5px;
+      }
+      #dqushka-atlas summary {
+        padding: 5px 0;
+      }
+      #dq-catalog {
+        margin-top: 9px;
+      }
+      #dqushka-atlas .dq-entry {
+        display: grid;
+        gap: 6px;
+        padding-block: 7px;
+        border-top: 1px solid var(--border);
+      }
+      #dqushka-atlas .dq-use {
+        display: grid;
+        grid-template-columns: minmax(85px, 120px) minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+      }
+      #dqushka-atlas .dq-chart {
+        width: 100%;
+        height: 165px;
+        display: block;
+        color: var(--soft);
+      }
+      #dqushka-atlas .dq-limits {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 15px;
+      }
+      #dqushka-atlas .dq-limits span {
+        border-bottom: 1px dotted var(--border);
+      }
+      @media (max-width: 670px) {
+        #dq-road {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #dqushka-atlas .dq-stop:nth-child(3)::after {
+          content: '↴';
+        }
+      }
+      @media (max-width: 540px) {
+        #dqushka-atlas .dq-panes {
+          grid-template-columns: 1fr;
+        }
+        #dqushka-atlas .dq-eitem {
+          grid-template-columns: 1fr;
+          gap: 1px;
+        }
+        #dqushka-atlas .dq-route {
+          grid-template-columns: 1fr;
+          gap: 3px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="dqushka-atlas" lang="ru">
+      <header class="dq-head">
+        <span class="dq-kicker">dqushka · профилирование данных</span>
+        <h1>От срезов до отчёта</h1>
+      </header>
+      <noscript
+        >Для расчёта примеров включите JavaScript или откройте
+        <a href="https://github.com/Alexxios/dqushka/issues/31/artifacts/1">карту в Issue</a>.</noscript
+      >
+      <nav aria-label="Шаги пользовательского сценария"><div id="dq-road"></div></nav>
+      <div id="dq-tools" class="viz-row"></div>
+      <hr />
+      <section id="dq-detail" aria-labelledby="dq-title">
+        <div class="dq-section-head">
+          <div class="dq-kicker" id="dq-section"></div>
+          <h3 id="dq-title"></h3>
+          <div id="dq-action"></div>
+        </div>
+        <div id="dq-controls" class="viz-controls"></div>
+        <div id="dq-figure" aria-live="polite"></div>
+        <div id="dq-evidence"></div>
+      </section>
+      <hr />
+      <details id="dq-index">
+        <summary class="cursor-interaction">
+          <strong>Указатель по источникам</strong> · 21 работа и 5 стандартов
+        </summary>
+        <div id="dq-catalog"></div>
+      </details>
+    </div>
+    <script>
+      (() => {
+        const root = document.getElementById('dqushka-atlas');
+        const el = (id) => root.querySelector('#dq-' + id);
+        const labels = ['Срезы', 'Запуск', 'Профиль', 'Схема', 'Расстояния', 'Отчёт', 'Испытания'];
+        const titles = [
+          'Какие два среза сопоставимы?',
+          'Что происходит после нажатия «Запустить»?',
+          'Что известно об одном столбце?',
+          'Что изменилось в описании таблицы?',
+          'Насколько разошлись распределения?',
+          'Что можно узнать из сохранённого отчёта?',
+          'Как проверить, что подсистема работает?',
+        ];
+        const actions = [
+          'Аналитик закрепляет текущий срез B и при необходимости выбирает базовый срез A.',
+          'Координатор передаёт подсистеме идентификаторы срезов и параметры сравнения.',
+          'Аналитик открывает профиль B. Каждая статистика относится к конкретной таблице и полю.',
+          'Аналитик сравнивает имена, заявленные логические типы и обязательность полей A и B.',
+          'Аналитик смотрит на числовой столбец и на категориальный столбец. Для каждого нужен свой способ измерить изменение.',
+          'Аналитик открывает прежний запуск и видит его входы, решения и причины пропуска оценки.',
+          'Инженер воспроизводит расчёт на эталонах и управляемых изменениях. Это отдельная работа при подготовке к защите.',
+        ];
+        const mini = [
+          '<path d="M5 10h29v28H5z M46 10h29v28H46z M6 18h27 M47 18h27 M10 24h18 M51 24h18 M10 30h12 M51 30h15"/><path class="v" d="M38 23h5m-2-2 2 2-2 2"/>',
+          '<rect x="4" y="12" width="21" height="22" rx="3"/><path d="m12 18 7 5-7 5z M27 23h12m-4-4 4 4-4 4"/><g class="v"><rect x="43" y="8" width="29" height="11" rx="2"/><rect x="43" y="26" width="29" height="11" rx="2"/><path d="M49 13h12m-12 18h16"/></g>',
+          '<path d="M7 36h65M12 32V21m10 11V11m10 21V16m10 16V6"/><path class="v" d="M52 24h16m-16 5h11m-11 5h14"/>',
+          '<path d="M6 10h28v28H6z M46 10h28v28H46z M12 17h15m-15 7h15m-15 7h10 M52 17h15"/><path class="v" d="M51 24h16m-16 7h7m6 0h8m-4-4v8"/>',
+          '<path d="M7 36h65 M11 34h12V24h16V11h25"/><path class="v" d="M11 36h20v-6h13V18h20v-7"/>',
+          '<path d="M18 5h34l10 10v25H18z M51 6v10h10 M25 13h17 M26 23h26m-26 6h13"/><path class="v" d="m43 32 4 4 9-10"/>',
+        ];
+        const sketches = mini.map(
+          (s) =>
+            '<svg class="dq-sketch" aria-hidden="true" viewBox="0 0 80 46"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+            s.replaceAll('class="v"', 'stroke="var(--b)"') +
+            '</g></svg>',
+        );
+        const defaults = {
+          step: 0,
+          dataset: 'olist',
+          mode: 'pair',
+          mix: 'shift',
+          volume: '100',
+          ks: '0.10',
+          js: '0.10',
+          cleanup: 'live',
+          lab: 'D2',
+          index: false,
+        };
+        const choices = {
+          dataset: ['olist', 'oulad'],
+          mode: ['pair', 'single'],
+          mix: ['same', 'shift', 'new', 'apart'],
+          volume: ['99', '100', '200'],
+          ks: ['0.10', '0.30'],
+          js: ['0.10', '0.60'],
+          cleanup: ['live', 'gone'],
+          lab: ['D0', 'D1', 'D2', 'D3'],
+        };
+        const state = { ...defaults };
+        const pick = (key, label, options) =>
+          '<label class="form-label">' +
+          label +
+          '<select class="form-select" data-choice="' +
+          key +
+          '">' +
+          options
+            .map(
+              ([v, t]) =>
+                '<option value="' + v + '"' + (state[key] === v ? ' selected' : '') + '>' + t + '</option>',
+            )
+            .join('') +
+          '</select></label>';
+        const fmt = (n, d = 3) => Number(n).toLocaleString('ru-RU', { maximumFractionDigits: d });
+        const code = (t) => '<span class="dq-code">' + t + '</span>';
+        const note = (t) => '<div class="dq-note">' + t + '</div>';
+        const chips = (items) =>
+          '<div class="dq-chiprow">' +
+          items.map((x) => '<span class="dq-chip">' + x + '</span>').join('') +
+          '</div>';
+        const pane = (accent, head, title, body) =>
+          '<div class="dq-sheet ' +
+          accent +
+          '"><div class="dq-kicker">' +
+          head +
+          '</div><div class="dq-name">' +
+          title +
+          '</div>' +
+          body +
+          '</div>';
+        const panes = (a, b) => '<div class="dq-panes">' + a + b + '</div>';
+        const rows = (header, ss) =>
+          '<div class="table-responsive"><table class="table table-sm"><thead><tr>' +
+          header.map((x) => '<th scope="col">' + x + '</th>').join('') +
+          '</tr></thead><tbody>' +
+          ss
+            .map(
+              (r) =>
+                '<tr>' +
+                r.map((v, i) => (i ? '<td>' + v + '</td>' : '<th scope="row">' + v + '</th>')).join('') +
+                '</tr>',
+            )
+            .join('') +
+          '</tbody></table></div>';
+        const btn = (i, t) => '<button class="btn" type="button" data-step="' + i + '">' + t + '</button>';
+        const flow = (label, items) =>
+          '<div class="dq-route"><strong>' +
+          label +
+          '</strong><div class="dq-flow">' +
+          items
+            .map((x) => '<span class="dq-node">' + x + '</span>')
+            .join('<span aria-hidden="true">→</span>') +
+          '</div></div>';
+        const datasets = {
+          olist: {
+            source: 'Olist',
+            a: 'Апрель – июнь 2017',
+            b: 'Апрель – июнь 2018',
+            cohort: 'Заказы II квартала по дате покупки',
+            scope: 'Дочерние записи отбираются по заказам выбранного периода.',
+            num: 'order_items.price',
+            cat: 'order_payments.payment_type',
+            values: [10, 20, 30, 40],
+            unit: 'BRL',
+            cats: ['credit_card', 'boleto', 'voucher'],
+            key: 'order_id',
+          },
+          oulad: {
+            source: 'OULAD',
+            a: 'BBB · 2013B',
+            b: 'BBB · 2014B',
+            cohort: 'Один модуль BBB, одинаковый сезон презентации',
+            scope: 'Оценки связываются с периодом через задания выбранного модуля.',
+            num: 'studentAssessment.score',
+            cat: 'studentInfo.final_result',
+            values: [40, 55, 70, 85],
+            unit: 'баллы',
+            cats: ['Pass', 'Fail', 'Withdrawn'],
+            key: 'id_student',
+          },
+        };
+        const ds = () => datasets[state.dataset];
+        const sampleNote =
+          '<span class="dq-label">Периоды и поля взяты из проекта. Все показанные частоты и расстояния рассчитаны на искусственных данных.</span>';
+        const sources = [
+          {
+            id: 'LIT-01',
+            title: 'Profiling relational data: a survey',
+            link: 'https://doi.org/10.1007/s00778-015-0389-y',
+            name: 'Abedjan, Golab, Naumann · 2015',
+            uses: {
+              2: 'Обзор, § 3.1–3.3. Из базовых задач профилирования одного столбца получаются счётчики пропусков, мощность множества значений и распределение частот.',
+            },
+          },
+          {
+            id: 'LIT-02',
+            title: 'A Survey of Data Quality Measurement and Monitoring Tools',
+            link: 'https://doi.org/10.3389/fdata.2022.850611',
+            name: 'Ehrlinger и Wöß · 2022',
+            uses: {
+              2: 'Профиль фиксирует состояние одного среза. Он полезен и тогда, когда сравнивать его пока не с чем.',
+              5: 'Сохранённые измерения позволяют наблюдать изменение качества. Для интерпретации нужны контекст и смысл показателя.',
+            },
+          },
+          {
+            id: 'LIT-03',
+            title: 'Tasks and Visualizations Used for Data Profiling: A Survey and Interview Study',
+            link: 'https://doi.org/10.1109/tvcg.2023.3234337',
+            name: 'Ruddle и др. · 2024',
+            uses: {
+              2: 'Исследование задач аналитиков объясняет, зачем рядом показывать значения, пропуски и форму распределения.',
+              5: 'График помогает локализовать различие. Сводное число удобно дополнить долями категорий или кривыми A и B.',
+            },
+          },
+          {
+            id: 'LIT-04',
+            title: 'Automating Data Quality Validation for Dynamic Data Ingestion',
+            link: 'https://doi.org/10.5441/002/edbt.2021.07',
+            name: 'Redyuk и др. · 2021',
+            uses: {
+              2: 'При поступлении очередного пакета его можно описать компактными статистиками и затем сравнивать пакеты.',
+              6: 'Контролируемые искажения дают заранее известное изменение. По нему можно проверить способность метода обнаруживать проблему.',
+            },
+          },
+          {
+            id: 'LIT-05',
+            title:
+              'Auto-Validate by-History: Auto-Program Data Quality Constraints to Validate Recurring Data Pipelines',
+            link: 'https://doi.org/10.1145/3580305.3599776',
+            name: 'Tu и др. · 2023',
+            uses: {
+              0: 'Авторы выводят ограничения из истории запусков. На защите это точка сравнения с явным выбором одной базы A в dqushka.',
+              6: 'Оценка автоматических предупреждений учитывает обнаруженные изменения и избыточные сигналы.',
+            },
+          },
+          {
+            id: 'LIT-06',
+            title: 'Automating Large-Scale Data Quality Verification',
+            link: 'https://doi.org/10.14778/3229863.3229867',
+            name: 'Schelter и др. · 2018',
+            uses: {
+              1: 'Инженерный принцип — отдельно вычислить метрики, затем применить к ним проверку. В dqushka это расчёт расстояния и сравнение с порогом.',
+              5: 'Сохранённые агрегаты можно повторно читать при формировании отчёта.',
+            },
+          },
+          {
+            id: 'LIT-07',
+            title:
+              'One or two things we know about concept drift—a survey on monitoring in evolving environments. Part A: detecting concept drift',
+            link: 'https://doi.org/10.3389/frai.2024.1330257',
+            name: 'Hinder, Vaquet, Hammer · 2024',
+            uses: {
+              0: 'Выбор опорного и текущего наборов определяет смысл сравнения.',
+              4: 'Обзор, § 4.1–4.4. Выборки, их представление, функция различия и правило решения — четыре разных решения разработчика.',
+            },
+          },
+          {
+            id: 'LIT-08',
+            title: 'Suitability of Different Metric Choices for Concept Drift Detection',
+            link: 'https://doi.org/10.1007/978-3-031-01333-1_13',
+            name: 'Hinder, Vaquet, Hammer · 2022',
+            uses: {
+              4: 'Чувствительность зависит от того, как представлено распределение и каким расстоянием его сравнивают.',
+              6: 'Порог подбирают и проверяют отдельно от выбора метрики. Варьируйте силу изменения и число наблюдений.',
+            },
+          },
+          {
+            id: 'LIT-09',
+            title: 'Divergence measures based on the Shannon entropy',
+            link: 'https://doi.org/10.1109/18.61115',
+            name: 'Lin · 1991',
+            uses: {
+              4: 'Раздел IV. Дивергенция Дженсена–Шеннона сравнивает каждое распределение с общей смесью. Поэтому допустима категория с нулевой частотой в одном срезе.',
+            },
+          },
+          {
+            id: 'LIT-10',
+            title: 'A new metric for probability distributions',
+            link: 'https://doi.org/10.1109/tit.2003.813506',
+            name: 'Endres и Schindelin · 2003',
+            uses: {
+              4: 'Обосновывает метрическое свойство корня из информационной дивергенции с учётом нормировки. В проекте берут корень из JS при равных весах и логарифме по основанию 2.',
+            },
+          },
+          {
+            id: 'LIT-11',
+            title: 'The significance probability of the Smirnov two-sample test',
+            link: 'https://doi.org/10.1007/bf02589501',
+            name: 'Hodges · 1958',
+            uses: {
+              4: 'Раздел 1. Двухвыборочная статистика KS — наибольшая вертикальная разность эмпирических функций распределения. В проекте порог применяют к этой величине.',
+            },
+          },
+          {
+            id: 'LIT-12',
+            title: 'Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift',
+            link: 'https://proceedings.neurips.cc/paper_files/paper/2019/hash/846c260d715e5b854ffad5f70a516c88-Abstract.html',
+            name: 'Rabanser и др. · 2019',
+            uses: {
+              6: 'Раздел 4, таблица 2. Задайте долю изменённых наблюдений и силу воздействия, затем проверьте, когда детектор его замечает.',
+            },
+          },
+          {
+            id: 'LIT-13',
+            title:
+              'A benchmark and survey of fully unsupervised concept drift detectors on real-world data streams',
+            link: 'https://doi.org/10.1007/s41060-024-00620-y',
+            name: 'Lukats и др. · 2025',
+            uses: {
+              6: 'Авторы раздельно оценивают пропущенные изменения и ложные тревоги детекторов. Для dqushka эти две ошибки проверяются на парах срезов.',
+            },
+          },
+          {
+            id: 'LIT-14',
+            title: 'Benchmarking Distribution Shift in Tabular Data with TableShift',
+            link: 'https://doi.org/10.52202/075280-2324',
+            name: 'Gardner и др. · 2023',
+            uses: {
+              0: 'TableShift показывает роль разбиения по предметным группам. В dqushka выбор той же сезонной группы делает сравнение интерпретируемым.',
+              6: 'Для естественного сдвига D3 фиксируйте, по какому признаку были сформированы две группы.',
+            },
+          },
+          {
+            id: 'LIT-15',
+            title: 'Open University Learning Analytics dataset',
+            link: 'https://doi.org/10.1038/sdata.2017.171',
+            name: 'Kuzilek, Hlosta, Zdrahal · 2017',
+            uses: {
+              0: 'Паспорт OULAD объясняет связь модуля, периода обучения, студентов и заданий. Эти ключи задают состав сравниваемых групп.',
+              6: 'Поля оценок и исходов обучения дают числовой и категориальный примеры в учебном наборе OULAD.',
+            },
+          },
+          {
+            id: 'LIT-16',
+            title:
+              'Data pipeline quality: Influencing factors, root causes of data-related issues, and processing problem areas for developers',
+            link: 'https://doi.org/10.1016/j.jss.2023.111855',
+            name: 'Foidl и др. · 2024',
+            uses: {
+              3: 'Изменение контракта входной таблицы и ошибка в отдельной записи требуют разных проверок.',
+              5: 'Наблюдаемый сдвиг — повод исследовать происхождение данных. Причину устанавливают отдельно.',
+            },
+          },
+          {
+            id: 'LIT-17',
+            title: 'Sample Quantiles in Statistical Packages',
+            link: 'https://doi.org/10.1080/00031305.1996.10473566',
+            name: 'Hyndman и Fan · 1996',
+            uses: {
+              2: 'Определение квантиля типа 7 задаёт линейную интерполяцию. Для четырёх чисел квартиль может лежать между соседними наблюдениями.',
+              6: 'Фиксированное определение позволяет независимо проверить реализацию на коротком ряду с известными квартилями.',
+            },
+          },
+          {
+            id: 'LIT-18',
+            title: 'Brazilian E-Commerce Public Dataset by Olist',
+            link: 'https://doi.org/10.34740/kaggle/dsv/195341',
+            name: 'Olist и Sionek · 2018',
+            uses: {
+              0: 'Паспорт Olist связывает заказы с позициями и оплатами. Дата покупки задаёт период, цена и вид оплаты дают два разных поля.',
+              6: 'Olist даёт структуру строк и связей для воспроизводимой выборки заказов.',
+            },
+          },
+          {
+            id: 'LIT-19',
+            title:
+              'Computational performance of unsupervised concept drift detection: a survey and multiobjective benchmark using Bayesian optimization',
+            link: 'https://doi.org/10.1007/s41060-026-01260-0',
+            name: 'Werner и др. · 2026',
+            uses: {
+              6: 'Качество обнаружения, время и память — разные критерии. Время и пиковую память измеряют на конкретном стенде при известных объёмах.',
+            },
+          },
+          {
+            id: 'LIT-20',
+            title: 'Высоконагруженные приложения. Программирование, масштабирование, поддержка',
+            link: 'https://library.cbr.ru/catalog/lib/books/414339/',
+            name: 'Мартин Клеппман · 2019',
+            uses: {
+              1: 'Глава 10 «Пакетная обработка». Расчёт с закреплёнными входами производит отдельный результат. В проекте входы — ID и контрольные суммы срезов.',
+              5: 'Профиль и результат сравнения — производные данные. Для повтора вычисления нужны доступные входы и те же параметры.',
+            },
+          },
+          {
+            id: 'LIT-21',
+            title: 'Fundamentals of Data Engineering: Plan and Build Robust Data Systems',
+            link: 'https://www.oreilly.com/library/view/fundamentals-of-data/9781098108298/',
+            name: 'Reis и Housley · 2022',
+            uses: {
+              1: 'Главы 2 и 6. Жизненный цикл данных помогает определить, где хранятся входные записи и производные результаты.',
+              5: 'Политика хранения строк и срок доступности агрегатов задаются отдельно. Это объясняет поведение отчёта после очистки.',
+            },
+          },
+          {
+            id: 'STD-01',
+            title:
+              'Software engineering — Software product Quality Requirements and Evaluation (SQuaRE) — Data quality model',
+            link: 'https://www.iso.org/standard/35736.html',
+            name: 'ISO/IEC 25012:2008',
+            uses: {
+              2: 'Модель качества данных даёт контекст полноты. Для поля в проекте показываются число и доля пропущенных значений.',
+            },
+          },
+          {
+            id: 'STD-02',
+            title:
+              'Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Measurement of data quality',
+            link: 'https://www.iso.org/standard/35749.html',
+            name: 'ISO/IEC 25024:2015',
+            uses: {
+              2: 'Измерение качества требует определить объект, числитель и знаменатель. В примере доля пропусков равна 1 из 5.',
+              5: 'Тот же принцип нужен для доли полей с изменением. В знаменатель включены только поля, по которым получена оценка.',
+            },
+          },
+          {
+            id: 'STD-03',
+            title: 'Metadata Vocabulary for Tabular Data',
+            link: 'https://www.w3.org/TR/tabular-metadata/',
+            name: 'W3C CSVW · 2015',
+            uses: {
+              3: '§ 5.5–5.7. Имя столбца, тип, маркеры пропуска и обязательность описывают разные свойства. Обязательность берётся из метаданных.',
+            },
+          },
+          {
+            id: 'STD-04',
+            title: 'The JavaScript Object Notation (JSON) Data Interchange Format',
+            link: 'https://www.rfc-editor.org/info/rfc8259/',
+            name: 'RFC 8259 · 2017',
+            uses: {
+              5: '§ 3 и 6. При отсутствии числовой оценки API возвращает допустимый JSON null и отдельную причину. JSON не допускает NaN и Infinity.',
+            },
+          },
+          {
+            id: 'STD-05',
+            title: 'HTTP Semantics',
+            link: 'https://www.rfc-editor.org/info/rfc9110/',
+            name: 'RFC 9110 · 2022',
+            uses: {
+              1: 'HTTP 202 означает приём запроса на обработку. Состояние этапа читают отдельно через GET.',
+              5: 'После удаления временных строк их чтение может вернуть 410 Gone. Сохранённый отчёт доступен по своему ресурсу.',
+            },
+          },
+        ];
+        function sliceView() {
+          const d = ds(),
+            pair = state.mode === 'pair';
+          const control =
+            pick('dataset', 'Набор данных', [
+              ['olist', 'Olist · электронная торговля'],
+              ['oulad', 'OULAD · обучение'],
+            ]) +
+            pick('mode', 'Входы', [
+              ['pair', 'Сравнение A и B'],
+              ['single', 'Профиль одного B'],
+            ]);
+          const a = pane(
+            pair ? '' : 'empty',
+            'A · база',
+            pair ? d.a : 'База не выбрана',
+            pair ? d.cohort : 'Доступен самостоятельный профиль B.',
+          );
+          const b = pane('b', 'B · текущий срез', d.b, d.cohort);
+          return [
+            control,
+            panes(a, b) +
+              note(
+                d.scope +
+                  ' Поля для сравнения — ' +
+                  code(d.num) +
+                  ' и ' +
+                  code(d.cat) +
+                  '. Идентификатор ' +
+                  code(d.key) +
+                  ' и ключи группировки исключены из проверки распределений.',
+              ) +
+              '<div class="dq-label">Если явно выбранный A недоступен, запуск завершается с причиной input_unavailable. Переход на одиночный B возможен по выбору пользователя.</div>',
+          ];
+        }
+        function runView() {
+          return [
+            '',
+            flow('Команда', [
+              'Аналитик · Streamlit',
+              'Координатор запусков',
+              'API профилирования · FastAPI',
+            ]) +
+              flow('Приём', ['Задание и запись outbox · PostgreSQL', 'HTTP 202 и идентификатор этапа']) +
+              flow('Вычисление', [
+                'Фоновый обработчик · Celery',
+                'Схема и строки через API загрузки',
+                'Профили и расстояния · NumPy / SciPy',
+              ]) +
+              flow('Результат', [
+                'Собственная БД подсистемы · PostgreSQL',
+                'GET состояния и отчёта',
+                'Аналитик · Streamlit',
+              ]) +
+              note(
+                'Закреплены ' +
+                  (state.mode === 'pair' ? 'A и B' : 'только B') +
+                  ' и параметры запуска. Ответ 202 позволяет интерфейсу показать, что задание принято. Итог появится после завершения фонового расчёта.',
+              ),
+          ];
+        }
+        function profileView() {
+          const raw = chips(['1', '2', '3', '4', code('null')]);
+          const stats = rows(
+            ['Показатель', 'Значение'],
+            [
+              ['Минимум / максимум', '1 / 4'],
+              ['Среднее / медиана', '2,5 / 2,5'],
+              ['Нижний / верхний квартиль', '1,75 / 3,25'],
+            ],
+          );
+          return [
+            '',
+            panes(
+              pane(
+                '',
+                'Числовое поле x · эталон из ТЗ',
+                'Пять строк и один столбец',
+                raw +
+                  '<div>Тип — числовой.<br>Пропусков — 1 из 5 (20 %).<br>Различных непустых значений — 4.</div>',
+              ),
+              pane('b', 'Четыре непустых числа', 'Положение значений', stats),
+            ) +
+              note(
+                'Нижний квартиль лежит на ¾ пути от 1 до 2. Верхний — на ¼ пути от 3 до 4. Для категориального поля вместо квартилей сохраняются частоты каждого значения.',
+              ),
+          ];
+        }
+        function schemaView() {
+          if (state.mode === 'single')
+            return [
+              '',
+              note(
+                'В этом запуске выбран только B. Его заявленная схема входит в профиль. Для перечня изменений требуется выбрать A на шаге «Срезы».',
+              ),
+            ];
+          const before = rows(
+            ['Имя', 'Тип', 'Обяз.'],
+            [
+              ['x', 'целое', 'нет'],
+              ['y', 'строка', 'нет'],
+            ],
+          );
+          const after = rows(
+            ['Имя', 'Тип', 'Обяз.'],
+            [
+              ['x', 'строка', 'да'],
+              ['z', 'число', 'нет'],
+            ],
+          );
+          return [
+            '',
+            panes(
+              pane('', 'A · заявленная схема', 'Два поля', before),
+              pane('b', 'B · заявленная схема', 'Два поля', after),
+            ) +
+              note(
+                'Поле z добавлено, y удалено. У x изменились тип и обязательность. Расстояние для x отсутствует из-за несовместимых типов.',
+              ) +
+              '<div class="dq-label">Самостоятельный пример из ТЗ. Если тип остался целым, но в строке пришло «abc», это ошибка значения в строке. Заявленная схема при этом прежняя.</div>',
+          ];
+        }
+        // Apportion integer counts at the cumulative boundaries so that the sample totals are exact.
+        function counts(p, n) {
+          let sum = 0,
+            last = 0;
+          return p.map((v) => {
+            sum += v;
+            const end = Math.round(n * sum);
+            const c = end - last;
+            last = end;
+            return c;
+          });
+        }
+        function cumulative(p) {
+          let sum = 0;
+          return p.map((x) => (sum += x));
+        }
+        function experiment() {
+          const n = Number(state.volume),
+            aN = 100;
+          const models = {
+            same: [
+              [0.5, 0.5, 0, 0],
+              [0.5, 0.5, 0, 0],
+              [0.8, 0.2, 0],
+              [0.8, 0.2, 0],
+            ],
+            shift: [
+              [0.5, 0.5, 0, 0],
+              [0.3, 0.5, 0.2, 0],
+              [0.8, 0.2, 0],
+              [0.2, 0.8, 0],
+            ],
+            new: [
+              [0.5, 0.5, 0, 0],
+              [0.5, 0.5, 0, 0],
+              [0.8, 0.2, 0],
+              [0.6, 0.2, 0.2],
+            ],
+            apart: [
+              [0.5, 0.5, 0, 0],
+              [0, 0, 0.5, 0.5],
+              [1, 0, 0],
+              [0, 0, 1],
+            ],
+          };
+          const [a, b, c, d] = models[state.mix].map((p, i) =>
+            counts(p, i % 2 ? n : aN).map((v) => v / (i % 2 ? n : aN)),
+          );
+          const fa = cumulative(a),
+            fb = cumulative(b),
+            deltas = fa.map((v, i) => Math.abs(v - fb[i])),
+            ks = Math.max(...deltas);
+          const div = c.reduce((sum, p, i) => {
+            const q = d[i],
+              m = (p + q) / 2;
+            return sum + (p ? (p * Math.log2(p / m)) / 2 : 0) + (q ? (q * Math.log2(q / m)) / 2 : 0);
+          }, 0);
+          return { fa, fb, c, d, ks, js: Math.sqrt(Math.max(0, div)), where: deltas.indexOf(ks), n, aN };
+        }
+        function reason() {
+          return state.mode === 'single'
+            ? 'база A не выбрана'
+            : Number(state.volume) < 100
+              ? 'валидных значений в B меньше 100'
+              : '';
+        }
+        function verdict(method, val) {
+          if (reason()) return 'Без оценки';
+          return val >= Number(state[method]) ? 'Есть изменение' : 'Ниже порога';
+        }
+        function result(method, val) {
+          return reason()
+            ? '<strong>Без оценки</strong> · ' + reason()
+            : '<strong>' +
+                fmt(val) +
+                '</strong> · ' +
+                verdict(method, val) +
+                ' при пороге ' +
+                fmt(+state[method]);
+        }
+        function ecdf(ex) {
+          const vx = [16, 38, 60, 82],
+            y = (v) => 109 - v * 91;
+          function steps(vals) {
+            let path = 'M7 109';
+            vals.forEach((v, i) => (path += ' H' + vx[i] + ' V' + y(v)));
+            return path + ' H97';
+          }
+          const i = ex.where,
+            h =
+              ex.ks > 1e-10
+                ? '<path d="M' +
+                  (vx[i] + 7) +
+                  ' ' +
+                  y(ex.fa[i]) +
+                  ' V' +
+                  y(ex.fb[i]) +
+                  '" fill="none" stroke="var(--foreground)" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+                : '';
+          const curves =
+            '<svg width="100%" height="126" x="0" y="0" viewBox="0 0 100 126" preserveAspectRatio="none"><path d="M6 17 V109 H98" fill="none" stroke="var(--border)" vector-effect="non-scaling-stroke"/><path d="' +
+            steps(ex.fa) +
+            '" fill="none" stroke="var(--a)" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="' +
+            steps(ex.fb) +
+            '" fill="none" stroke="var(--b)" stroke-width="2.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>' +
+            h +
+            '</svg>';
+          const axis = vx
+            .map(
+              (x, i) =>
+                '<text x="' +
+                x +
+                '%" y="131" text-anchor="middle" fill="currentColor" font-size="12">' +
+                ds().values[i] +
+                '</text>',
+            )
+            .join('');
+          return (
+            '<svg class="dq-chart" role="img" aria-label="Накопленная доля значений в A и B. Максимальный разрыв ' +
+            fmt(ex.ks) +
+            '">' +
+            curves +
+            axis +
+            '<text x="0" y="12" fill="currentColor" font-size="12">100 %</text><text x="0" y="106" fill="currentColor" font-size="12">0</text><text x="50%" y="156" text-anchor="middle" fill="currentColor" font-size="12">Значение поля, ' +
+            ds().unit +
+            '</text></svg>'
+          );
+        }
+        function categoryBars(ex) {
+          const bar = (letter, frac) =>
+            '<div class="dq-line"><strong>' +
+            letter +
+            '</strong><div class="dq-track"><div class="dq-fill ' +
+            (letter === 'B' ? 'b' : '') +
+            '" style="width:' +
+            100 * frac +
+            '%"></div></div><span>' +
+            fmt(100 * frac, 1) +
+            ' %</span></div>';
+          return (
+            '<div class="dq-bars">' +
+            ds()
+              .cats.flatMap((c, i) =>
+                ex.c[i] || ex.d[i]
+                  ? ['<div class="dq-code">' + c + '</div>' + bar('A', ex.c[i]) + bar('B', ex.d[i])]
+                  : [],
+              )
+              .join('') +
+            '</div>'
+          );
+        }
+        function driftView() {
+          if (state.mode === 'single')
+            return [
+              '',
+              note(
+                'Сохранён профиль B. Для расстояний KS и Дженсена–Шеннона требуется второй срез. Статус полей — NOT_EVALUATED, причина — «без базы».',
+              ),
+            ];
+          const ex = experiment();
+          const ctrl =
+            pick('mix', 'Искусственное изменение B', [
+              ['same', 'Та же структура частот'],
+              ['shift', 'Сдвиг значений и долей'],
+              ['new', 'Появилась третья категория'],
+              ['apart', 'Полностью разные значения'],
+            ]) +
+            pick('volume', 'Валидные наблюдения на поле', [
+              ['100', 'A = 100, B = 100'],
+              ['99', 'A = 100, B = 99'],
+              ['200', 'A = 100, B = 200'],
+            ]) +
+            pick('ks', 'Порог KS', [
+              ['0.10', '0,10'],
+              ['0.30', '0,30'],
+            ]) +
+            pick('js', 'Порог Дженсена–Шеннона', [
+              ['0.10', '0,10'],
+              ['0.60', '0,60'],
+            ]);
+          const left =
+            code(ds().num) +
+            '<div class="dq-label">Накопленная доля · A сплошная, B штриховая</div>' +
+            ecdf(ex) +
+            '<div>' +
+            result('ks', ex.ks) +
+            '</div><div>При ' +
+            ds().values[ex.where] +
+            ' ' +
+            ds().unit +
+            ' накоплено ' +
+            fmt(100 * ex.fa[ex.where], 1) +
+            ' % в A и ' +
+            fmt(100 * ex.fb[ex.where], 1) +
+            ' % в B. Максимальная разница — ' +
+            fmt(100 * ex.ks, 1) +
+            ' п. п.</div>';
+          const right =
+            code(ds().cat) +
+            categoryBars(ex) +
+            '<div>' +
+            result('js', ex.js) +
+            '</div><div>Считаем доли по общему списку категорий. Берём корень из дивергенции JS между долями A и B, с равными весами и логарифмом по основанию 2.</div>';
+          return [
+            ctrl,
+            panes(
+              pane('', 'Числа', 'Колмогоров–Смирнов', left),
+              pane('b', 'Категории', 'Дженсен–Шеннон', right),
+            ) +
+              note(
+                'В ТЗ сигнал возникает при расстоянии ≥ порога. Начальное значение для обоих методов — 0,10. Сравнение требует ≥ 100 валидных значений поля в каждом срезе. Пропуски и ошибки типов учитываются отдельно.',
+              ) +
+              '<div class="dq-label">При более чем 100 категориях поле получает статус «без оценки». Десять самых частых категорий служат только для отображения. Для решения по KS достаточно размера разрыва и порога. Вычислять p-value не требуется.</div>' +
+              sampleNote,
+          ];
+        }
+        function reportView() {
+          const ex = experiment(),
+            why = reason(),
+            d = ds(),
+            gone = state.cleanup === 'gone',
+            evaluated = why ? 0 : 2,
+            flagged = evaluated ? Number(ex.ks >= +state.ks) + Number(ex.js >= +state.js) : 0;
+          const row = (field, m, dist) => [
+            code(field),
+            m.toUpperCase() + ' · ' + fmt(+state[m]),
+            why ? code('null') : fmt(dist),
+            why ? 'Без оценки · ' + why : verdict(m, dist),
+          ];
+          const extraField =
+            state.dataset === 'olist' ? 'order_items.freight_value' : 'studentAssessment.date_submitted';
+          const results = rows(
+            ['Поле', 'Метод · порог', 'Расстояние', 'Решение'],
+            [
+              row(d.num, 'ks', ex.ks),
+              row(d.cat, 'js', ex.js),
+              [
+                code(extraField),
+                'KS · ' + fmt(+state.ks),
+                code('null'),
+                'Без оценки · ' +
+                  (state.mode === 'single' ? 'база A не выбрана' : 'в B только 40 валидных значений'),
+              ],
+            ],
+          );
+          const summary = evaluated
+            ? 'Изменение у ' +
+              flagged +
+              ' из ' +
+              evaluated +
+              ' оценённых полей (' +
+              fmt((flagged / evaluated) * 100) +
+              ' %). Без оценки — 1.'
+            : 'Оценённых полей — 0. Доля полей с изменением не определена. Без оценки — 3.';
+          const meta = (state.mode === 'pair' ? 'A · ' + d.a + ' → ' : '') + 'B · ' + d.b;
+          return [
+            pick('cleanup', 'Состояние временных строк', [
+              ['live', 'Строки ещё доступны'],
+              ['gone', 'Строки уже очищены'],
+            ]),
+            '<div class="dq-kicker">' +
+              d.source +
+              ' · ' +
+              meta +
+              '</div>' +
+              results +
+              note(
+                summary +
+                  ' Сигнал указывает на изменение состава данных. Чтобы установить ошибку, нужно проверить причину.',
+              ) +
+              panes(
+                pane(
+                  '',
+                  'Сохранённый результат',
+                  'Отчёт доступен',
+                  'ID и контрольные суммы срезов, схемы, агрегаты, объёмы, методы, пороги и причины сохраняются вместе с запуском.',
+                ),
+                pane(
+                  'b',
+                  'Исходные строки',
+                  gone ? 'Чтение строк → HTTP 410' : 'Входы ещё доступны',
+                  gone
+                    ? 'Новый запуск по этим ID завершится с причиной FAILED/input_unavailable. Существующий отчёт можно открыть.'
+                    : 'Повторный расчёт возможен по закреплённым срезам и параметрам.',
+                ),
+              ) +
+              sampleNote,
+          ];
+        }
+        function labView() {
+          const d = ds(),
+            ou = state.dataset === 'oulad';
+          const labs = {
+              D0: [
+                'Исходные данные',
+                'Взять ' +
+                  d.source +
+                  ' без искусственных изменений. Зафиксировать отбор и контрольные суммы.',
+                'Отрицательный контроль',
+                'Сравнить пригодный по объёму срез с его точной копией. Для одинаковых распределений KS = 0 и dJS = 0.',
+              ],
+              D1: [
+                'Известный дефект',
+                ou
+                  ? 'Внести score = 120 и отдельно изменить заявленную схему.'
+                  : 'Внести price = −1 и отдельно изменить заявленную схему.',
+                'Два разных наблюдения',
+                'Проверка допустимого диапазона относится к правилам качества. Подсистема профилирования показывает изменения схемы и описательных статистик.',
+              ],
+              D2: [
+                'Управляемый сдвиг',
+                ou
+                  ? 'Изменить распределение оценок в допустимом диапазоне или доли исходов обучения.'
+                  : 'Сместить положительные цены или изменить доли способов оплаты. Связи заказов сохранить.',
+                'Проверка чувствительности',
+                'Зафиксировать силу изменения и долю изменённых строк. Проверить, при каких объёмах и порогах возникает сигнал.',
+              ],
+              D3: [
+                'Естественные группы',
+                d.a + ' → ' + d.b + '. ' + d.cohort + '.',
+                'Интерпретация',
+                'Показать наблюдаемое различие. Причину естественного сдвига выясняют по предметным данным. У такой пары нет заранее известной метки дефекта.',
+              ],
+            },
+            t = labs[state.lab];
+          return [
+            pick('lab', 'Эксперимент по ТЗ', [
+              ['D0', 'D0 · исходные данные'],
+              ['D1', 'D1 · заданные дефекты'],
+              ['D2', 'D2 · контролируемый сдвиг'],
+              ['D3', 'D3 · реальные периоды'],
+            ]),
+            panes(
+              pane('', 'Подготовка входа', t[0], t[1]),
+              pane('b', 'Что предъявить на защите', t[2], t[3]),
+            ) +
+              note(
+                'Независимый численный эталон из ТЗ — по 200 наблюдений в A и B. Одинаковые выборки дают 0 для обеих метрик. Полностью раздельные диапазоны чисел и непересекающиеся категории дают 1 для обеих метрик.',
+              ) +
+              '<div>Для воспроизводимости сохраняются seed = 42, контрольные суммы и перечень преобразований. В серии запусков отдельно измеряют пропуски известных изменений, ложные тревоги на контролях, время и пиковую память.</div>',
+          ];
+        }
+        const views = [sliceView, runView, profileView, schemaView, driftView, reportView, labView];
+        const escapeText = (t) =>
+          String(t)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+        function link(s, full) {
+          return (
+            '<a class="dq-titlelink" target="_blank" rel="noopener noreferrer" href="' +
+            s.link +
+            '">' +
+            escapeText(full ? s.title : s.name) +
+            '</a>'
+          );
+        }
+        function evidence(s, i) {
+          return (
+            '<div class="dq-eitem"><div><span class="dq-id">' +
+            s.id +
+            '</span>' +
+            link(s, false) +
+            '</div><div>' +
+            s.uses[i] +
+            '</div></div>'
+          );
+        }
+        el('road').innerHTML = labels
+          .slice(0, 6)
+          .map((t, i) => '<div class="dq-stop">' + sketches[i] + btn(i, i + 1 + ' · ' + t) + '</div>')
+          .join('');
+        el('tools').innerHTML = btn(6, 'Испытания для защиты');
+        el('catalog').innerHTML = sources
+          .map(
+            (s) =>
+              '<article class="dq-entry"><div><span class="dq-id">' +
+              s.id +
+              '</span>' +
+              link(s, true) +
+              '</div><span class="dq-label">' +
+              escapeText(s.name) +
+              '</span>' +
+              Object.entries(s.uses)
+                .map(([i, v]) => '<div class="dq-use">' + btn(i, labels[i]) + '<span>' + v + '</span></div>')
+                .join('') +
+              '</article>',
+          )
+          .join('');
+        function draw() {
+          const i = state.step;
+          root
+            .querySelectorAll('nav button, #dq-tools button')
+            .forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === i)));
+          el('section').textContent =
+            i === 6 ? 'Инженерная проверка' : 'Пользовательский сценарий · ' + (i + 1) + ' из 6';
+          el('title').textContent = titles[i];
+          el('action').textContent = actions[i];
+          const [controls, fig] = views[i]();
+          el('controls').innerHTML = controls;
+          el('figure').innerHTML = fig;
+          el('evidence').innerHTML =
+            '<div><strong>Какие источники здесь используются</strong></div><div>' +
+            sources
+              .filter((s) => s.uses[i])
+              .map((s) => evidence(s, i))
+              .join('') +
+            '</div>';
+          el('index').open = state.index;
+        }
+        root.addEventListener('click', (event) => {
+          const b = event.target.closest('button[data-step]');
+          if (!b) return;
+          const fromIndex = el('catalog').contains(b);
+          state.step = Number(b.dataset.step);
+          if (fromIndex) state.index = false;
+          draw();
+          if (fromIndex) {
+            root.querySelector('[data-step="' + state.step + '"]').focus({ preventScroll: true });
+            root.scrollIntoView({ block: 'start' });
+          }
+        });
+        root.addEventListener('change', (event) => {
+          const input = event.target.closest('select[data-choice]');
+          if (!input) return;
+          const k = input.dataset.choice;
+          if (!choices[k]?.includes(input.value)) return;
+          state[k] = input.value;
+          draw();
+          el('controls')
+            .querySelector('[data-choice="' + k + '"]')
+            ?.focus({ preventScroll: true });
+        });
+        el('index').addEventListener('toggle', () => {
+          if (state.index !== el('index').open) {
+            state.index = el('index').open;
+          }
+        });
+        draw();
+      })();
+    </script>
+  </body>
+</html>
