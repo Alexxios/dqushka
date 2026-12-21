@@ -45,3 +45,7 @@
 | --- | --- | --- | --- |
 | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | Каркас workspace, scripts/, templates/, infra/, CI и документация | [Alexxios/template, src/web, 22674fa](https://github.com/Alexxios/template/tree/22674fa2af3bc86b2954c2348f532992823b79bb/src/web) | Proprietary; источник и целевой проект принадлежат Alexxios. Генерация выполнена по запросу владельца. Сохранены исходная лицензия проекта и copyright Ace of Cups |
 | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | `justfile`, конфигурация ty и CI, шаблоны пакетов, документация; тесты адаптированы из `tests/web/test_commands.py` и `tests/web/test_isolation.py` | [Alexxios/template, 5c22407](https://github.com/Alexxios/template/tree/5c224073c0d7b8ae91fa51cd8323053edfc75b7a) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены |
+
+## Карта подсистемы профилирования
+
+Для [Issue #31](https://github.com/Alexxios/dqushka/issues/31) OpenAI Codex адаптировал учебную карту для GitHub Pages. В странице собраны искусственные примеры Olist и OULAD, графики расстояний и ссылки на 21 публикацию и 5 стандартов.

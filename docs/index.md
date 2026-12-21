@@ -2,6 +2,8 @@
 
 Система контроля качества данных информационной системы
 
+[От срезов до отчёта](profiling-map.html) — интерактивная карта профилирования с примерами сравнения распределений и указателем источников.
+
 Before team development, complete [repository setup](repository-setup.md) and
 read the [team workflow](repository-workflow.md) and [contribution tracking](team-contributions.md).
 Maintain [architecture](architecture.md), [data model](data-model.md),
