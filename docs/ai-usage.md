@@ -45,3 +45,16 @@
 | --- | --- | --- | --- |
 | [Issue #8](https://github.com/Alexxios/dqushka/issues/8) | Каркас workspace, scripts/, templates/, infra/, CI и документация | [Alexxios/template, src/web, 22674fa](https://github.com/Alexxios/template/tree/22674fa2af3bc86b2954c2348f532992823b79bb/src/web) | Proprietary; источник и целевой проект принадлежат Alexxios. Генерация выполнена по запросу владельца. Сохранены исходная лицензия проекта и copyright Ace of Cups |
 | [Issue #13](https://github.com/Alexxios/dqushka/issues/13) | `justfile`, конфигурация ty и CI, шаблоны пакетов, документация; тесты адаптированы из `tests/web/test_commands.py` и `tests/web/test_isolation.py` | [Alexxios/template, 5c22407](https://github.com/Alexxios/template/tree/5c224073c0d7b8ae91fa51cd8323053edfc75b7a) | Proprietary, © 2026 Aleksei Glotov; перенос по запросу владельца. Исходная лицензия проекта и copyright Ace of Cups сохранены |
+
+## S3 — профиль типизированной таблицы
+
+По [Issue #26](https://github.com/Alexxios/dqushka/issues/26) (@Alexxios) OpenAI
+Codex создал сервис через `just new-service`, реализовал FR-PRO-01 и локальную
+CLI, подготовил фикстуру TC-12, тесты, README, модель данных и описание API.
+Для JSON с точными десятичными числами используется зависимость simplejson
+(MIT OR AFL-2.1). Каркас и синтетический набор `tiny` взяты из этого репозитория.
+
+Автоматические проверки: scoped `just check services/dq_profile` — 32 теста;
+полный `just check` также проверяет 23 теста monorepo, включая одноразовый
+PostgreSQL. CLI воспроизвела TC-12 и прочитала `tiny.orders` (3 строки, 6 столбцов).
+Запущенный Uvicorn вернул HTTP 200 для обеих проб и схемы OpenAPI.

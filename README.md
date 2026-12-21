@@ -7,6 +7,7 @@
 
 | Service | Badges |
 | --- | --- |
+| [dq_profile](services/dq_profile/) | ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey) ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey) ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey) |
 
 ## Libraries
 
@@ -32,7 +33,8 @@ mentor access and protection of `main`, before team development. Read
 Python 3.14, uv workspaces, FastAPI/Uvicorn services,
 PostgreSQL and Redis, Docker Compose/Kubernetes, Prometheus/Grafana, pytest,
 Ruff, ty, Just, Pants, MkDocs and GitHub Actions are included as development tooling
-and scaffolds. The initial workspace has no application services or database schema.
+and scaffolds. [dq_profile](services/dq_profile/README.md) provides health probes and a
+local CLI for profiling a typed table. The service runs without infrastructure.
 Maintain [architecture](docs/architecture.md), [data model](docs/data-model.md),
 [API](docs/api.md), and [AI/source declarations](docs/ai-usage.md) with the code.
 
@@ -64,7 +66,7 @@ preparation is planned separately; the current runnable dataset is `tiny`.
 
 ## Database migrations
 
-There is no application schema or migration command in the empty workspace.
+There is currently no application database schema or migration command.
 The first persistence change must introduce reproducible migrations and document
 their exact commands in the service README and [migration guide](docs/migrations.md).
 Validate creation from scratch and upgrades; manual-only schema changes are prohibited.
