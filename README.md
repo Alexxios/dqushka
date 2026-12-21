@@ -12,6 +12,8 @@
 
 | Library | Badges |
 | --- | --- |
+| [dq_contracts](libs/dq_contracts/) | ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey) ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey) ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey) |
+| [dq_http](libs/dq_http/) | ![lint](https://img.shields.io/badge/lint-not%20published-lightgrey) ![tests](https://img.shields.io/badge/tests-not%20published-lightgrey) ![coverage](https://img.shields.io/badge/coverage-not%20published-lightgrey) |
 
 ## Team and repository rules
 
